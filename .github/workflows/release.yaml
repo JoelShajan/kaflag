@@ -119,7 +119,11 @@ jobs:
           else
             grep -F "  $archive" SHA256SUMS | sha256sum -c -
           fi
-          if [[ "$TARGET" == windows_* ]]; then unzip -q "$archive"; else tar -xzf "$archive"; fi
+          if [[ "$TARGET" == windows_* ]]; then
+            python -m zipfile -e "$archive" .
+          else
+            tar -xzf "$archive"
+          fi
           "./$name/$binary" -version | grep -F "kaflag $VERSION (built $(cat BUILD_DATE), revision $GITHUB_SHA)"
           "./$name/$binary" -config "$name/config.example.yaml" -check-config
   image:
