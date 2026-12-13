@@ -1,6 +1,6 @@
 # Kaflag v0.1.0-preview.1
 
-Draft release notes. The proposed preview includes a Kafka consumer lag
+This preview includes a Kafka consumer lag
 exporter, a Docker Compose demo and example configurations for local use
 and Kubernetes.
 
@@ -11,7 +11,7 @@ also send metrics to an OTLP receiver over HTTP or gRPC.
 ## Installation
 
 See [Install a preview](setup.md#install-a-preview) for the download names,
-checksum checks and container commands. The proposed downloads cover Linux
+checksum checks and container commands. The downloads cover Linux
 and macOS on amd64 and arm64, and Windows on amd64. The container targets
 Linux on amd64.
 

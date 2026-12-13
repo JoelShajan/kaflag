@@ -2,8 +2,7 @@
 
 ## Report a vulnerability
 
-Use the repository's private vulnerability reporting channel if it is
-available. If you cannot find one, open an issue asking for a private
+Use [private vulnerability reporting](https://github.com/JoelShajan/kaflag/security/advisories/new) if available. If you cannot find one, open an issue asking for a private
 contact. Keep vulnerability details, credentials, internal addresses and
 record data out of public issues.
 

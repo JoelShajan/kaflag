@@ -72,8 +72,17 @@ then start Kaflag. On Windows use `.\kaflag.exe` in both commands.
 
 ### Use the preview image
 
-The initial image targets Linux on amd64. Once the release notes list
-the image, pull it and verify its version. Compare the digest from
+The preview image targets Linux on amd64. To use the download from
+GitHub Releases, verify `kaflag-image.tar` against `SHA256SUMS` as above
+and run the following commands.
+
+```sh
+docker load -i kaflag-image.tar
+docker run --rm ghcr.io/joelshajan/kaflag:v0.1.0-preview.1 -version
+```
+
+If the release notes list a registry digest, you can also pull the image
+directly. Compare the digest from
 `docker pull` with the digest in the release notes.
 
 ```sh

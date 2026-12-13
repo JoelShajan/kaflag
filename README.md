@@ -1,5 +1,8 @@
 # Kaflag
 
+[![CI](https://github.com/JoelShajan/kaflag/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/JoelShajan/kaflag/actions/workflows/ci.yaml)
+[![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Kaflag measures consumer lag in Apache Kafka. It reads committed offsets,
 partition bounds and group metadata. It exposes the results to Prometheus
 and can send metrics to an OpenTelemetry collector over HTTP or gRPC.
@@ -9,10 +12,10 @@ results. Kaflag does not join the groups it monitors or read message payloads.
 
 ## Development status
 
-This checkout targets the first public preview. To try Kaflag today, use
-the demo below or [build from source](docs/setup.md#run-from-source).
-The [installation guide](docs/setup.md#install-a-preview) explains how to
-use a preview archive or container once a release is available.
+Kaflag is in preview. Try the demo below, [build from source](docs/setup.md#run-from-source)
+or check [GitHub Releases](https://github.com/JoelShajan/kaflag/releases)
+for downloads. The [installation guide](docs/setup.md#install-a-preview)
+covers binary archives and the Linux container image.
 
 Local tests cover classic groups on Kafka 3.9.1 and 4.1.2, and the consumer
 group protocol (KIP-848) on 4.1.2. See the [test results and limits](docs/validation.md)

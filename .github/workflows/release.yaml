@@ -6,13 +6,16 @@ on:
         description: Preview version (v0.1.0-preview.1)
         required: true
         type: string
+      push_image:
+        description: Push the verified preview image to GitHub Container Registry
+        type: boolean
+        default: false
 permissions:
   contents: read
+  actions: read
 jobs:
-  checks:
-    uses: ./.github/workflows/ci.yaml
   package:
-    needs: checks
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -57,9 +60,89 @@ jobs:
           cd dist
           sha256sum kaflag-image.tar kaflag-image.cdx.json >> SHA256SUMS
           sha256sum -c SHA256SUMS
+      - name: Require passing CI on the same main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for _ in {1..60}; do
+            result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yaml/runs?event=push&branch=main&head_sha=$GITHUB_SHA&per_page=1" --jq '.workflow_runs[0].conclusion // "pending"')
+            case "$result" in
+              success) exit 0 ;;
+              pending) sleep 20 ;;
+              *) echo "CI ended with $result"; exit 1 ;;
+            esac
+          done
+          echo 'No successful CI run for this commit'
+          exit 1
       - uses: actions/upload-artifact@v7
         with:
           name: kaflag-candidate
           path: dist/
           if-no-files-found: error
           compression-level: 0
+
+  verify:
+    needs: package
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            target: darwin_amd64
+          - runner: macos-15
+            target: darwin_arm64
+          - runner: ubuntu-24.04-arm
+            target: linux_arm64
+          - runner: windows-latest
+            target: windows_amd64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: kaflag-candidate
+      - name: Verify native executable and example configuration
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          name="kaflag_${VERSION}_${TARGET}"
+          archive="$name.tar.gz"
+          binary=kaflag
+          if [[ "$TARGET" == windows_* ]]; then
+            archive="$name.zip"
+            binary=kaflag.exe
+          fi
+          if [[ "$TARGET" == darwin_* ]]; then
+            grep -F "  $archive" SHA256SUMS | shasum -a 256 -c -
+          else
+            grep -F "  $archive" SHA256SUMS | sha256sum -c -
+          fi
+          if [[ "$TARGET" == windows_* ]]; then unzip -q "$archive"; else tar -xzf "$archive"; fi
+          "./$name/$binary" -version | grep -F "kaflag $VERSION (built $(cat BUILD_DATE), revision $GITHUB_SHA)"
+          "./$name/$binary" -config "$name/config.example.yaml" -check-config
+  image:
+    needs: verify
+    if: inputs.push_image && github.repository == 'JoelShajan/kaflag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: kaflag-candidate
+      - name: Push the checked image
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS
+          docker load -i kaflag-image.tar
+          image="ghcr.io/joelshajan/kaflag:$VERSION"
+          test "$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image")" = "$GITHUB_SHA"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$image"

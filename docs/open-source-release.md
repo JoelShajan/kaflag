@@ -32,12 +32,16 @@ version is `v0.1.0-preview.1`. Keep the preview label until the
 ## Build the downloads
 
 Run **Release candidate** under GitHub Actions. Select the reviewed
-revision and enter the full preview version. The [workflow](../.github/workflows/release.yaml)
-calls [CI](../.github/workflows/ci.yaml) on the same revision. Review the
+commit on `main` and enter the full preview version. Leave the image push
+option off for a rehearsal. The [workflow](../.github/workflows/release.yaml)
+requires a successful [CI](../.github/workflows/ci.yaml) push run for
+the same commit before it uploads the candidate. Review the
 race, Kafka, authentication, accuracy and demo results. The packaging job
 checks the Go dependencies, builds five archives and one Linux amd64
 image, tests the Linux amd64 archive and image, creates a CycloneDX image
 inventory and checks the image for high and critical vulnerabilities.
+Separate jobs run the remaining archives on Linux arm64, Windows amd64
+and both Mac architectures. Check that all four jobs passed.
 
 Download the `kaflag-candidate` workflow artifact. Extract it into a new
 directory and run `sha256sum -c SHA256SUMS` there. Check the image with
@@ -67,8 +71,10 @@ that the compiler produced a file for the target.
 
 ## Publish after review
 
-The candidate workflow only uploads files to the run. Publication requires
-a separate maintainer action.
+When you select the image push option, the final job pushes the checked
+image to the registry after all platform checks pass. Review its digest
+and skip the manual push in step 1. Check package visibility separately.
+Create the GitHub prerelease after you review the build.
 
 1. From the verified artifact directory, run `docker load -i kaflag-image.tar`.
    Check the tag, source revision and configuration again. Sign in to
