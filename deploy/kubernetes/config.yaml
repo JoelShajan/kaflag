@@ -1,0 +1,9 @@
+log:
+  format: json
+collector:
+  poll_interval: 15s
+  scrape_timeout: 10s
+  time_lag_window_size: 60
+clusters:
+  - name: production
+    bootstrap_brokers: [kafka:9092]

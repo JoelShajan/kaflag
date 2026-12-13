@@ -1,0 +1,5 @@
+# The burst assertion uses the same three-second poll interval.
+services:
+  kaflag:
+    environment:
+      KAFLAG_LOCAL_POLL_INTERVAL: 3s

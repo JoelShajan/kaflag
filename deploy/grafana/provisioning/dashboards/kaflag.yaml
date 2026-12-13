@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: kaflag
+    folder: Kafka
+    type: file
+    options:
+      path: /var/lib/grafana/dashboards

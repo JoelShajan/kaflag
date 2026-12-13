@@ -1,0 +1,31 @@
+groups:
+  - name: kaflag
+    rules:
+      - alert: KaflagClusterPollFailed
+        expr: kaflag_cluster_up == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Kafka polling failed for {{ $labels.cluster_name }}"
+      - alert: KaflagExporterDown
+        expr: up{job="kaflag"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Kaflag metrics endpoint is unavailable
+      - alert: KafkaConsumerTimeLagHigh
+        expr: kafka_consumergroup_group_max_lag_seconds > 300
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Consumer {{ $labels.group }} is more than five minutes behind"
+      - alert: KafkaConsumerIdleWithBacklog
+        expr: kafka_consumergroup_group_sum_lag > 0 and on(cluster_name, group) kafka_consumergroup_members_count == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Consumer {{ $labels.group }} has backlog and no active members"

@@ -1,0 +1,30 @@
+log:
+  format: json
+server:
+  read_timeout: 30s
+  write_timeout: 30s
+collector:
+  poll_interval: 5s
+  scrape_timeout: 30s
+  time_lag_window_size: 60
+clusters:
+  - name: scale-1
+    bootstrap_brokers: [kafka1:9092]
+    topic_whitelist: ^kaflag-scale-
+    group_whitelist: ^kaflag-scale-
+  - name: scale-2
+    bootstrap_brokers: [kafka2:9092]
+    topic_whitelist: ^kaflag-scale-
+    group_whitelist: ^kaflag-scale-
+  - name: scale-3
+    bootstrap_brokers: [kafka3:9092]
+    topic_whitelist: ^kaflag-scale-
+    group_whitelist: ^kaflag-scale-
+  - name: scale-4
+    bootstrap_brokers: [kafka4:9092]
+    topic_whitelist: ^kaflag-scale-
+    group_whitelist: ^kaflag-scale-
+  - name: scale-5
+    bootstrap_brokers: [kafka5:9092]
+    topic_whitelist: ^kaflag-scale-
+    group_whitelist: ^kaflag-scale-

@@ -1,0 +1,44 @@
+# Supply CONFLUENT_BOOTSTRAP_SERVER, CONFLUENT_API_KEY and CONFLUENT_API_SECRET
+# through the process environment. Use a Kafka cluster key and secret.
+# Unset KAFKA_BROKERS so it cannot redirect this cluster to a different broker.
+
+server:
+  host: "127.0.0.1" # For a container, use 0.0.0.0 and restrict access to the port.
+  port: 8000
+  metrics_path: "/metrics"
+  health_path: "/healthz"
+  ready_path: "/readyz"
+
+log:
+  level: "info"     # debug, info, warn, error
+  format: "text"    # text or json
+
+collector:
+  poll_interval: 15s         # Polling interval
+  scrape_timeout: 10s        # Kafka poll deadline per cluster
+  time_lag_window_size: 10   # Distinct end offsets per partition
+  interpolate_time_lag: true # Compute time-based lag (seconds)
+  enable_kip848: true        # Enable modern group coordinator queries
+
+clusters:
+  - name: "my-confluent-cloud"
+    bootstrap_brokers:
+      # One host:port value without a URI scheme.
+      - "${CONFLUENT_BOOTSTRAP_SERVER}"
+    client_id: "kaflag"
+    request_timeout: 10s
+
+    # Optional: Filter only consumer groups/topics you care about (defaults to all)
+    group_whitelist: ".*"
+    topic_whitelist: ".*"
+
+    # Confluent Cloud Authentication (API Key & Secret)
+    sasl:
+      mechanism: "PLAIN"
+      username: "${CONFLUENT_API_KEY}"
+      password: "${CONFLUENT_API_SECRET}"
+
+    # Verify the broker certificate using system roots.
+    tls:
+      enabled: true
+      insecure_skip_verify: false

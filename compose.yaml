@@ -1,0 +1,118 @@
+name: kaflag
+services:
+  kafka-secure:
+    profiles: [security]
+    image: apache/kafka:${KAFKA_VERSION:-4.1.2}
+    ports:
+      - "127.0.0.1:19094:19094"
+    volumes:
+      - ./.cache/kafka-tls:/etc/kafka-tls:ro
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: SECURE://:19094,INTERNAL://:19095,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: SECURE://localhost:19094,INTERNAL://kafka-secure:19095
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: SECURE:SASL_SSL,INTERNAL:SASL_SSL,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-secure:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_SASL_ENABLED_MECHANISMS: PLAIN
+      KAFKA_SASL_MECHANISM_INTER_BROKER_PROTOCOL: PLAIN
+      KAFKA_LISTENER_NAME_SECURE_PLAIN_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="kaflag" password="test-password" user_kaflag="test-password";'
+      KAFKA_LISTENER_NAME_INTERNAL_PLAIN_SASL_JAAS_CONFIG: 'org.apache.kafka.common.security.plain.PlainLoginModule required username="kaflag" password="test-password" user_kaflag="test-password";'
+      KAFKA_SSL_KEYSTORE_TYPE: PEM
+      KAFKA_SSL_KEYSTORE_LOCATION: /etc/kafka-tls/server.pem
+      KAFKA_SSL_TRUSTSTORE_TYPE: PEM
+      KAFKA_SSL_TRUSTSTORE_LOCATION: /etc/kafka-tls/ca.pem
+      KAFKA_LISTENER_NAME_SECURE_SSL_CLIENT_AUTH: required
+      KAFKA_LISTENER_NAME_INTERNAL_SSL_CLIENT_AUTH: required
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    healthcheck:
+      test: [CMD, /opt/kafka/bin/kafka-broker-api-versions.sh, --bootstrap-server, localhost:19094, --command-config, /etc/kafka-tls/client.properties]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 20s
+  kafka:
+    image: apache/kafka:${KAFKA_VERSION:-4.1.2}
+    ports:
+      - "127.0.0.1:19092:19092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:19092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 6
+      KAFKA_HEAP_OPTS: -Xms512m -Xmx512m
+    healthcheck:
+      test: [CMD, /opt/kafka/bin/kafka-broker-api-versions.sh, --bootstrap-server, localhost:9092]
+      interval: 5s
+      timeout: 10s
+      retries: 30
+      start_period: 20s
+  kaflag:
+    build: .
+    image: kaflag:dev
+    command: [-config, /etc/kaflag/local.yaml]
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./deploy/local/kaflag.yaml:/etc/kaflag/local.yaml:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      kafka:
+        condition: service_healthy
+  load:
+    profiles: [demo]
+    build:
+      context: .
+      target: load
+    command: [-brokers, kafka:9092, -write-rate, "2000", -read-rate, "1000", -cycle]
+    ports:
+      - "127.0.0.1:8001:8001"
+    read_only: true
+    cap_drop: [ALL]
+    depends_on:
+      kafka:
+        condition: service_healthy
+  prometheus:
+    profiles: [demo]
+    image: prom/prometheus:v3.13.4
+    ports:
+      - "127.0.0.1:9090:9090"
+    command: [--config.file=/etc/prometheus/prometheus.yaml, --storage.tsdb.retention.time=2d]
+    volumes:
+      - ./deploy/local/prometheus.yaml:/etc/prometheus/prometheus.yaml:ro
+      - ./deploy/local/alerts.yaml:/etc/prometheus/alerts.yaml:ro
+      - prometheus:/prometheus
+    depends_on: [kaflag]
+  grafana:
+    profiles: [demo]
+    image: grafana/grafana:12.4.0
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+    depends_on: [prometheus]
+volumes:
+  prometheus:
+  grafana:

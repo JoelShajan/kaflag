@@ -1,0 +1,9 @@
+/.cache/
+/bin/
+/coverage.out
+/*.prof
+/test-results/
+/.env
+/config.yaml
+/scripts/enable-codex-network.ps1
+/dist/

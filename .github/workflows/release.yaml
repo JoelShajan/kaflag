@@ -1,0 +1,65 @@
+name: Release candidate
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Preview version (v0.1.0-preview.1)
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yaml
+  package:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      VERSION: ${{ inputs.version }}
+      IMAGE: ghcr.io/joelshajan/kaflag
+      TRIVY: aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Check the Go dependency graph
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+          govulncheck -tags integration,accuracy ./...
+      - name: Package binaries and verify the Linux archive
+        run: |
+          python3 scripts/package.py "$VERSION"
+          (cd dist && sha256sum -c SHA256SUMS)
+          name="kaflag_${VERSION}_linux_amd64"
+          tar -C "$RUNNER_TEMP" -xzf "dist/$name.tar.gz"
+          cd "$RUNNER_TEMP/$name"
+          ./kaflag -version | grep -F "kaflag $VERSION (built $(cat "$GITHUB_WORKSPACE/dist/BUILD_DATE"), revision $GITHUB_SHA)"
+          ./kaflag -config config.example.yaml -check-config
+      - name: Build and check the Linux amd64 image
+        run: |
+          date=$(cat dist/BUILD_DATE)
+          docker build --platform linux/amd64 --build-arg VERSION="$VERSION" \
+            --build-arg BUILD_DATE="$date" --build-arg REVISION="$GITHUB_SHA" \
+            -t "$IMAGE:$VERSION" .
+          docker run --rm "$IMAGE:$VERSION" -version | grep -F "kaflag $VERSION (built $date, revision $GITHUB_SHA)"
+          docker run --rm "$IMAGE:$VERSION" -config /etc/kaflag/config.yaml -check-config
+          docker save -o dist/kaflag-image.tar "$IMAGE:$VERSION"
+      - name: Generate image SBOM and check for high and critical vulnerabilities
+        run: |
+          docker run --rm -v "$PWD/dist:/dist" "$TRIVY" image --input /dist/kaflag-image.tar \
+            --format cyclonedx --output /dist/kaflag-image.cdx.json
+          docker run --rm -v "$PWD/dist:/dist:ro" "$TRIVY" image --input /dist/kaflag-image.tar \
+            --scanners vuln --severity HIGH,CRITICAL --exit-code 1
+          cd dist
+          sha256sum kaflag-image.tar kaflag-image.cdx.json >> SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kaflag-candidate
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0

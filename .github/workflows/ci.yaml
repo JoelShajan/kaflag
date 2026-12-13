@@ -1,0 +1,75 @@
+name: CI
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - run: test -z "$(gofmt -l .)"
+      - run: go mod tidy && git diff --exit-code -- go.mod go.sum
+      - run: go vet -tags integration,accuracy ./...
+      - run: go test -race -coverprofile=coverage.out ./...
+      - run: go test ./internal/collector -run '^$' -fuzz FuzzTimeline -fuzztime 20s
+      - run: go test ./... -run '^$' -bench . -benchmem -count 3 | tee benchmarks.txt
+      - run: go build -trimpath -o bin/kaflag ./cmd/kaflag
+      - run: bin/kaflag -check-config -config deploy/kubernetes/config.yaml
+      - uses: actions/upload-artifact@v7
+        with:
+          name: unit-results
+          path: |
+            coverage.out
+            benchmarks.txt
+  kafka:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        kafka: [3.9.1, 4.1.2]
+    env:
+      KAFKA_VERSION: ${{ matrix.kafka }}
+      KAFLAG_TEST_BROKERS: localhost:19092
+      KAFLAG_TEST_KIP848: ${{ startsWith(matrix.kafka, '4.') }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - run: docker compose up -d --wait kafka
+      - run: go run ./cmd/kaflag-testcerts
+      - run: docker compose --profile security up -d --wait kafka-secure
+      - run: echo "KAFLAG_TEST_CERTS=$PWD/.cache/kafka-tls" >> "$GITHUB_ENV"
+      - run: go test -tags integration -race -v -timeout 10m ./tests/integration
+        env:
+          KAFLAG_TEST_SECURE_BROKERS: localhost:19094
+      - run: docker compose --profile demo up -d --build
+      - run: docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yaml
+      - run: docker compose exec -T prometheus promtool check rules /etc/prometheus/alerts.yaml
+      - run: go run ./cmd/kaflag-verify -duration 90s
+      - name: Verify lag against Kafka offsets
+        if: matrix.kafka == '4.1.2'
+        run: |
+          docker compose -f compose.yaml -f tests/accuracy/compose.yaml up -d --wait kaflag
+          go test -tags integration,accuracy -count=1 -v -run '^TestLagAccuracy$' -timeout 4m ./tests/integration
+      - run: docker compose --profile demo --profile security logs --no-color > container-logs.txt
+        if: always()
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: kafka-${{ matrix.kafka }}
+          path: container-logs.txt
+      - run: docker compose --profile demo --profile security down -v
+        if: always()

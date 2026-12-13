@@ -1,0 +1,10 @@
+**
+!go.mod
+!go.sum
+!LICENSE
+!config.example.yaml
+!cmd/kaflag/*.go
+!cmd/kaflag-load/*.go
+!internal/**/*.go
+!scripts/notices.go
+**/*_test.go

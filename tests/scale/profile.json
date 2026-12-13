@@ -1,0 +1,9 @@
+{
+  "clusters": 5,
+  "topics_total": 5000,
+  "partition_bands": [
+    { "topic_fraction": 0.8, "min_partitions": 3, "max_partitions": 11 },
+    { "topic_fraction": 0.1, "min_partitions": 12, "max_partitions": 49 },
+    { "topic_fraction": 0.1, "min_partitions": 50, "max_partitions": 200 }
+  ]
+}

@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kaflag
+spec:
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/name: kaflag
+  ports:
+    - name: metrics
+      port: 8000
+      targetPort: metrics

@@ -1,0 +1,42 @@
+# For a local process, use localhost:19092. Inside a container, set
+# KAFKA_BROKERS to a broker address reachable from that container.
+# See docs/configuration.md for all settings and defaults.
+server:
+  # The container needs a reachable listener. For host-only use, bind 127.0.0.1.
+  host: 0.0.0.0
+  port: 8000
+  metrics_path: /metrics
+  health_path: /healthz
+  ready_path: /readyz
+  read_timeout: 10s
+  write_timeout: 10s
+log:
+  level: info
+  format: text
+collector:
+  poll_interval: 15s
+  scrape_timeout: 10s
+  time_lag_window_size: 60 # Distinct end offsets per partition. The default is 10.
+  interpolate_time_lag: true
+  enable_kip848: true
+otlp:
+  enabled: false
+  cardinality_limit: 10000 # Per instrument across all clusters.
+  endpoint: localhost:4318
+  protocol: http
+  interval: 15s
+  insecure: false # Enable TLS. Set true only for a trusted plaintext receiver.
+clusters:
+  - name: local
+    bootstrap_brokers: [localhost:19092]
+    client_id: kaflag
+    request_timeout: 10s
+    isolation_level: read_uncommitted
+    group_batch_size: 100
+    # Omit filters to monitor all visible consumer groups and topics.
+    # group_whitelist: '^payments-'
+    # group_blacklist: '-test$'
+    # topic_whitelist: '^orders-'
+    # topic_blacklist: '-archive$'
+    # labels:
+    #   region: local
