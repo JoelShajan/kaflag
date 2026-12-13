@@ -97,20 +97,46 @@ func main() {
 	}
 }
 
+const demoLag = `kafka_consumergroup_group_sum_lag{group="kaflag-demo-consumer"}`
+
+// Until the first commits reach the exporter, Prometheus can scrape a
+// healthy target whose lag is still unknown. Wait for both on startup.
+func (v verifier) ready(ctx context.Context) error {
+	up, err := v.query(ctx, `up{job="kaflag"}`)
+	if err != nil {
+		return err
+	}
+	if len(up) != 1 {
+		return fmt.Errorf("expected one Kaflag target, got %d", len(up))
+	}
+	if n, err := value(up[0]); err != nil || n != 1 {
+		return fmt.Errorf("Kaflag target is not up")
+	}
+	lag, err := v.query(ctx, demoLag)
+	if err != nil {
+		return err
+	}
+	if len(lag) != 1 {
+		return fmt.Errorf("expected one demo lag sample, got %d", len(lag))
+	}
+	_, err = value(lag[0])
+	return err
+}
+
 func verify(v verifier, duration time.Duration) error {
 	if duration <= 0 {
 		return fmt.Errorf("duration must be positive")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), duration+45*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), duration+75*time.Second)
 	defer cancel()
 	startup := time.Now().Add(30 * time.Second)
 	for {
-		series, err := v.query(ctx, `up{job="kaflag"}`)
-		if err == nil && len(series) > 0 {
+		err := v.ready(ctx)
+		if err == nil {
 			break
 		}
 		if time.Now().After(startup) {
-			return fmt.Errorf("Prometheus never became ready: %v", err)
+			return fmt.Errorf("demo metrics never became ready: %w", err)
 		}
 		select {
 		case <-ctx.Done():
@@ -121,7 +147,7 @@ func verify(v verifier, duration time.Duration) error {
 	deadline := time.Now().Add(duration)
 	sawBacklog := false
 	for time.Now().Before(deadline) {
-		series, err := v.query(ctx, `kafka_consumergroup_group_sum_lag{group="kaflag-demo-consumer"}`)
+		series, err := v.query(ctx, demoLag)
 		if err != nil {
 			return err
 		}

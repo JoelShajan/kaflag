@@ -134,7 +134,9 @@ Grafana permits anonymous viewing and the workload control API has no login.
    go run ./cmd/kaflag-verify -duration 90s
    ```
 
-   The check looks for traffic and backlog. It pauses the workload, compares
+   Allow up to 30 seconds for the first successful scrape and a known
+   group lag. Then the 90-second check looks for traffic and backlog.
+   It pauses the workload, compares
    the exported topic total with the workload offsets, and asks the workload
    to resume. A successful run prints `PASS`. For a separate check of each
    partition, see [Test lag accuracy](operations.md#test-lag-accuracy).
