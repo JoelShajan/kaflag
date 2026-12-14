@@ -1,21 +1,29 @@
-# Kaflag
+# <img src="docs/kaflag.svg" width="34" height="34" alt=""> Kaflag
 
 [![CI](https://github.com/JoelShajan/kaflag/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/JoelShajan/kaflag/actions/workflows/ci.yaml)
 [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Kaflag measures consumer lag in Apache Kafka. It reads committed offsets,
-partition bounds and group metadata. It exposes the results to Prometheus
-and can send metrics to an OpenTelemetry collector over HTTP or gRPC.
+Kaflag is an Apache Kafka consumer lag exporter for Prometheus and OpenTelemetry.
+It measures how far each consumer group is behind in offsets and estimates
+the delay in seconds. Prometheus can scrape `/metrics`. Kaflag can also send
+metrics to an OpenTelemetry Collector over HTTP or gRPC.
 
-Each cluster has its own polling worker. A scrape reads the latest cached
-results. Kaflag does not join the groups it monitors or read message payloads.
+[View the recorded demo](https://joelshajan.github.io/kaflag/) ·
+[Prometheus queries](https://joelshajan.github.io/kaflag/prometheus.html) ·
+[OpenTelemetry setup](https://joelshajan.github.io/kaflag/opentelemetry.html) ·
+[Accuracy tests](https://joelshajan.github.io/kaflag/accuracy.html)
+
+Kaflag polls each cluster independently for committed offsets, partition
+bounds and group metadata. A scrape reads the latest cached results.
+Kaflag does not join the groups it monitors or read message payloads.
 
 ## Development status
 
-Kaflag is in preview. Try the demo below, [build from source](docs/setup.md#run-from-source)
-or check [GitHub Releases](https://github.com/JoelShajan/kaflag/releases)
-for downloads. The [installation guide](docs/setup.md#install-a-preview)
-covers binary archives and the Linux container image.
+Kaflag is in preview. [Try the Grafana demo](#workload-dashboard) with a local
+broker or [set up Kaflag](docs/setup.md) for an existing cluster.
+You can [download a binary](https://github.com/JoelShajan/kaflag/releases)
+for Linux, macOS or Windows, [run the Docker image](docs/setup.md#use-the-preview-image)
+on Linux amd64 or [build from source](docs/setup.md#run-from-source).
 
 Local tests cover classic groups on Kafka 3.9.1 and 4.1.2, and the consumer
 group protocol (KIP-848) on 4.1.2. See the [test results and limits](docs/validation.md)
@@ -23,9 +31,12 @@ before you plan a deployment.
 
 ## Workload dashboard
 
-Use Docker Compose with Linux containers. Run this command from the repository root.
+Use Docker Compose with Linux containers. If you already have the repository,
+run the last command from its root directory.
 
 ```sh
+git clone https://github.com/JoelShajan/kaflag.git
+cd kaflag
 docker compose --profile demo up -d --build --wait
 ```
 
@@ -36,13 +47,19 @@ Allow a few polls for the graphs to fill.
 
 - [Readiness](http://localhost:8000/readyz) shows whether all clusters have fresh results.
 - [Metrics](http://localhost:8000/metrics) shows the samples that Kaflag exposes.
-- [Prometheus](http://localhost:9090) lets you query the samples.
+
+Run this query in [Prometheus](http://localhost:9090) to see the demo group's
+total lag across all partitions of the `kaflag-demo` topic.
+
+```promql
+kafka_consumergroup_group_topic_sum_lag{cluster_name="local",group="kaflag-demo-consumer",topic="kaflag-demo"}
+```
+
+Watch the value for a minute. It rises as the consumer falls behind and
+drops as it catches up.
 
 Stop the demo with `docker compose --profile demo down`. This removes the
 local broker container. Use the demo only with disposable data.
-
-**To monitor an existing cluster**, follow the [setup guide](docs/setup.md).
-It covers Linux, macOS, Windows, Docker and the Kubernetes example.
 
 ## Read a lag value
 
