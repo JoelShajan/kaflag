@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kaflag | Kafka consumer lag exporter for Prometheus and OpenTelemetry</title>
+  <meta name="description" content="Monitor Apache Kafka consumer lag in offsets and estimate delay in seconds. Run Kaflag with Docker, try the Grafana demo and check lag against Kafka offsets.">
+  <link rel="canonical" href="https://joelshajan.github.io/kaflag/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Kaflag">
+  <meta property="og:title" content="Kaflag | Kafka consumer lag exporter for Prometheus and OpenTelemetry">
+  <meta property="og:description" content="Monitor Apache Kafka consumer lag in offsets and estimate delay in seconds. Run Kaflag with Docker, try the Grafana demo and check lag against Kafka offsets.">
+  <meta property="og:url" content="https://joelshajan.github.io/kaflag/">
+  <meta property="og:image" content="https://joelshajan.github.io/kaflag/kaflag-preview.png">
+  <meta property="og:image:alt" content="Kaflag with a recorded four-minute chart of Kafka consumer group lag">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="kaflag.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+<a href="#main" class="skip">Skip to content</a>
+<header>
+  <nav class="wrap" aria-label="Main">
+    <a class="brand" href="./"><img src="kaflag.svg" width="34" height="34" alt="">Kaflag</a>
+    <div class="links">
+      <a href="#start">Quick start</a>
+      <a href="prometheus.html">Prometheus</a>
+      <a href="opentelemetry.html">OpenTelemetry</a>
+      <a href="accuracy.html">Accuracy</a>
+    </div>
+    <a class="github" href="https://github.com/JoelShajan/kaflag">
+      <svg viewBox="0 0 16 16" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.39v-1.49c-2.23.49-2.7-.95-2.7-.95-.36-.92-.89-1.16-.89-1.16-.73-.5.06-.49.06-.49.8.06 1.22.83 1.22.83.72 1.23 1.88.88 2.34.67.07-.52.28-.88.51-1.08-1.78-.2-3.65-.89-3.65-3.96 0-.87.31-1.59.82-2.15-.08-.2-.35-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4.01 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.52.56.83 1.28.83 2.15 0 3.08-1.88 3.75-3.66 3.95.29.25.55.74.55 1.49v2.21c0 .22.14.46.55.39A8 8 0 0 0 8 0Z"/></svg>
+      GitHub <span aria-hidden="true">↗</span>
+    </a>
+  </nav>
+</header>
+<main id="main">
+<div class="hero">
+  <div class="wrap split">
+    <section>
+      <a class="release" href="https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.1"><i></i>v0.1.0-preview.1 <span aria-hidden="true">↗</span></a>
+      <h1>Kafka consumer<br><em>lag exporter</em></h1>
+      <p class="lead">Kaflag measures how far your Apache Kafka consumers fall behind. Track lag in offsets and estimate delay in seconds with Prometheus or OpenTelemetry.</p>
+      <div class="actions">
+        <a class="primary" href="#start">Get started <span aria-hidden="true">↓</span></a>
+        <a class="secondary" href="https://github.com/JoelShajan/kaflag/blob/main/docs/setup.md">Read the docs <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+    <figure class="chart" aria-label="Recorded Kafka lag over four minutes">
+      <figcaption>Consumer group lag <span>Recorded demo</span></figcaption>
+      <div class="reading"><strong>29,400</strong> offsets <time datetime="PT160S">02:40</time></div>
+      <div class="plot" data-samples="400,400,900,5900,10900,15900,20900,25900,29400,19600,9800,400,400,400,900,5900,10900,15900,20900,25900,29400,19600,9800,400,400,400,900,5900,10900,15900,20900,25900,29400,19600,9800,400,400,400,900,5900,10900,15900,20900,25900,29400,19600,9800,400,400">
+        <noscript>The demo consumer alternates between falling behind and catching up. Lag ranges from 400 to 29,400 offsets.</noscript>
+      </div>
+      <div class="legend"><i></i>kaflag-demo-consumer <span>5s samples</span></div>
+    </figure>
+  </div>
+</div>
+<section class="wrap split start" id="start">
+  <div>
+    <h2>Quick start</h2>
+    <p>Try the Grafana dashboard with a local Kafka broker, or connect Kaflag to an existing cluster.</p>
+    <a class="more" href="https://github.com/JoelShajan/kaflag/blob/main/docs/setup.md#verify-the-connection">Verify your setup →</a>
+  </div>
+  <div class="install">
+    <div class="choices" aria-label="Setup options" role="group" hidden>
+      <button aria-pressed="true">Local demo</button>
+      <button aria-pressed="false">Docker</button>
+      <button aria-pressed="false">Binaries</button>
+    </div>
+    <section>
+      <h3>Local demo</h3>
+      <pre><code>git clone https://github.com/JoelShajan/kaflag.git
+cd kaflag
+docker compose --profile demo up -d --build --wait</code></pre>
+      <p>Use Docker Compose with Linux containers. Open <a href="http://localhost:3000/d/kaflag-overview" rel="nofollow">Grafana ↗</a> and allow a few polls for data to appear. Run <code>docker compose --profile demo down</code> to stop the demo and remove the local broker.</p>
+    </section>
+    <section>
+      <h3>Docker</h3>
+      <pre><code>docker run --rm -p 127.0.0.1:8000:8000 \
+  -e KAFKA_BROKERS=kafka.example.org:9092 \
+  ghcr.io/joelshajan/kaflag:v0.1.0-preview.1</code></pre>
+      <p>Use Linux amd64 and a POSIX shell. Replace the example address with a plaintext broker reachable from the container. For SASL or TLS, <a href="https://github.com/JoelShajan/kaflag/blob/main/docs/setup.md#run-a-container">mount a configuration file</a>. Check <a href="http://localhost:8000/readyz" rel="nofollow">readiness ↗</a> after the first poll.</p>
+    </section>
+    <section>
+      <h3>Binaries</h3>
+      <p><a href="https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.1">Download the preview and SHA256SUMS ↗</a></p>
+      <p>Choose Linux or macOS for amd64 or arm64, or Windows for amd64. <a href="https://github.com/JoelShajan/kaflag/blob/main/docs/setup.md#download-an-archive">Verify the checksum</a> before you extract the archive. Set your broker addresses in a copy of <code>config.example.yaml</code> named <code>config.yaml</code>.</p>
+      <pre><code>./kaflag -config config.yaml -check-config
+./kaflag -config config.yaml</code></pre>
+    </section>
+  </div>
+</section>
+<section class="details">
+  <div class="wrap">
+    <h2>How Kaflag measures lag</h2>
+    <p>Kaflag is an open source exporter written in Go. It polls each cluster for committed offsets and partition bounds. It does not join consumer groups or read message payloads. If a group commits offset 64 and the partition ends at 80, its lag is 16 offsets.</p>
+    <div class="guides">
+      <a href="prometheus.html"><h3>Prometheus and Grafana <span>→</span></h3>Scrape cached metrics, query group lag and check for missing commits.</a>
+      <a href="opentelemetry.html"><h3>OpenTelemetry <span>→</span></h3>Send metrics to a collector over HTTP or gRPC and check for dropped points.</a>
+      <a href="accuracy.html"><h3>Accuracy tests <span>→</span></h3>See how 21 partition observations compared with fixed offsets on Kafka 4.1.2.</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="kaflag.svg" width="24" height="24" alt="">Kaflag</a>
+    <a href="https://github.com/JoelShajan/kaflag/blob/main/LICENSE">MIT license</a>
+    <a href="https://github.com/JoelShajan/kaflag/releases">Releases</a>
+    <a href="https://github.com/JoelShajan/kaflag/blob/main/docs/setup.md">Documentation</a>
+    <a href="https://github.com/JoelShajan/kaflag/issues">Issues</a>
+  </div>
+</footer>
+</body>
+</html>

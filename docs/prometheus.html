@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kafka consumer lag in Prometheus and Grafana | Kaflag</title>
+  <meta name="description" content="Configure Prometheus to scrape Kaflag, graph Kafka consumer group lag in Grafana and diagnose NaN values, missing commits and stale polls.">
+  <link rel="canonical" href="https://joelshajan.github.io/kaflag/prometheus.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Kaflag">
+  <meta property="og:title" content="Kafka consumer lag in Prometheus and Grafana | Kaflag">
+  <meta property="og:description" content="Configure Prometheus to scrape Kaflag, graph Kafka consumer group lag in Grafana and diagnose NaN values, missing commits and stale polls.">
+  <meta property="og:url" content="https://joelshajan.github.io/kaflag/prometheus.html">
+  <meta property="og:image" content="https://joelshajan.github.io/kaflag/kaflag-preview.png">
+  <meta property="og:image:alt" content="Kaflag with a recorded four-minute chart of Kafka consumer group lag">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="kaflag.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+<a href="#main" class="skip">Skip to content</a>
+<header>
+  <nav class="wrap" aria-label="Main">
+    <a class="brand" href="./"><img src="kaflag.svg" width="34" height="34" alt="">Kaflag</a>
+    <div class="links">
+      <a href="./#start">Quick start</a>
+      <a href="prometheus.html" aria-current="page">Prometheus</a>
+      <a href="opentelemetry.html">OpenTelemetry</a>
+      <a href="accuracy.html">Accuracy</a>
+    </div>
+    <a class="github" href="https://github.com/JoelShajan/kaflag">
+      <svg viewBox="0 0 16 16" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.39v-1.49c-2.23.49-2.7-.95-2.7-.95-.36-.92-.89-1.16-.89-1.16-.73-.5.06-.49.06-.49.8.06 1.22.83 1.22.83.72 1.23 1.88.88 2.34.67.07-.52.28-.88.51-1.08-1.78-.2-3.65-.89-3.65-3.96 0-.87.31-1.59.82-2.15-.08-.2-.35-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4.01 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.52.56.83 1.28.83 2.15 0 3.08-1.88 3.75-3.66 3.95.29.25.55.74.55 1.49v2.21c0 .22.14.46.55.39A8 8 0 0 0 8 0Z"/></svg>
+      GitHub <span aria-hidden="true">↗</span>
+    </a>
+  </nav>
+</header>
+<main id="main">
+<article class="wrap">
+  <a class="back" href="./">← Kaflag</a>
+  <h1>Kafka consumer lag in Prometheus and Grafana</h1>
+  <p class="lead">Use the local demo to watch a Kafka consumer fall behind and catch up. To monitor your own cluster, add Kaflag as a Prometheus scrape target.</p>
+  <h2>Try the Grafana dashboard</h2>
+  <p><a href="./#start">Start the local demo</a> and open the <a href="http://localhost:3000/d/kaflag-overview" rel="nofollow">Grafana dashboard</a>. The demo changes the consumer's read quota every 30 seconds. Compare the write rate, committed read rate and lag over two minutes.</p>
+  <p>Run this PromQL query in <a href="http://localhost:9090" rel="nofollow">local Prometheus</a> to see the same topic total as the chart on the homepage.</p>
+  <pre><code>kafka_consumergroup_group_topic_sum_lag{
+  cluster_name="local",
+  group="kaflag-demo-consumer",
+  topic="kaflag-demo"
+}</code></pre>
+  <h2>Scrape an existing cluster</h2>
+  <p><a href="https://github.com/JoelShajan/kaflag/blob/main/docs/setup.md">Connect Kaflag to Kafka</a>. Check that <code>/readyz</code> reports <code>ready</code>. If Prometheus runs on the same host, add this job under <code>scrape_configs</code>. In a separate container, use an address reachable from Prometheus.</p>
+  <pre><code>- job_name: kaflag
+  static_configs:
+    - targets: ["127.0.0.1:8000"]</code></pre>
+  <p>Reload Prometheus. Check <code>up{job="kaflag"}</code> for the HTTP scrape and <code>kaflag_cluster_up{job="kaflag"}</code> for each Kafka cluster. Both should read 1. Scrapes read the cached results of the latest poll.</p>
+  <h2>Which lag metric should I graph?</h2>
+  <dl>
+    <dt><code>kafka_consumergroup_group_sum_lag</code></dt>
+    <dd>Total offset lag for a consumer group across its monitored topics.</dd>
+    <dt><code>kafka_consumergroup_group_lag</code></dt>
+    <dd>Lag on one partition. Kaflag calculates <code>max(0, end − commit)</code>. Compaction and retention can change the number of readable records in this range.</dd>
+    <dt><code>kafka_consumergroup_group_lag_seconds</code></dt>
+    <dd>Estimated delay on one partition. Kaflag uses the history of end offsets to estimate when the partition reached the committed offset. Changes in write rate affect the estimate.</dd>
+  </dl>
+  <h2>Why is consumer lag NaN?</h2>
+  <p>A new group can have a partition assignment before it commits an offset. A missing commit or missing partition bounds make the lag unknown. One unknown partition makes the affected total and maximum unknown too. A threshold alert can miss this case.</p>
+  <p>Check the partition offset and end offset. If only the time estimate is unknown for a backlog, wait for two distinct end offsets after startup. If the series disappears, check the scrape and cluster status.</p>
+  <p><a href="https://github.com/JoelShajan/kaflag/blob/main/docs/metrics.md">Metric names, labels and alert queries →</a></p>
+</article>
+</main>
+<footer>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="kaflag.svg" width="24" height="24" alt="">Kaflag</a>
+    <a href="https://github.com/JoelShajan/kaflag/blob/main/LICENSE">MIT license</a>
+    <a href="https://github.com/JoelShajan/kaflag/releases">Releases</a>
+    <a href="https://github.com/JoelShajan/kaflag/blob/main/docs/setup.md">Documentation</a>
+    <a href="https://github.com/JoelShajan/kaflag/issues">Issues</a>
+  </div>
+</footer>
+</body>
+</html>

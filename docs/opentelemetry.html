@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Export Kafka consumer lag with OpenTelemetry and OTLP | Kaflag</title>
+  <meta name="description" content="Send Kafka consumer group metrics from Kaflag to an OpenTelemetry Collector over HTTP or gRPC. Configure TLS, endpoints and cardinality limits.">
+  <link rel="canonical" href="https://joelshajan.github.io/kaflag/opentelemetry.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Kaflag">
+  <meta property="og:title" content="Export Kafka consumer lag with OpenTelemetry and OTLP | Kaflag">
+  <meta property="og:description" content="Send Kafka consumer group metrics from Kaflag to an OpenTelemetry Collector over HTTP or gRPC. Configure TLS, endpoints and cardinality limits.">
+  <meta property="og:url" content="https://joelshajan.github.io/kaflag/opentelemetry.html">
+  <meta property="og:image" content="https://joelshajan.github.io/kaflag/kaflag-preview.png">
+  <meta property="og:image:alt" content="Kaflag with a recorded four-minute chart of Kafka consumer group lag">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="kaflag.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+<a href="#main" class="skip">Skip to content</a>
+<header>
+  <nav class="wrap" aria-label="Main">
+    <a class="brand" href="./"><img src="kaflag.svg" width="34" height="34" alt="">Kaflag</a>
+    <div class="links">
+      <a href="./#start">Quick start</a>
+      <a href="prometheus.html">Prometheus</a>
+      <a href="opentelemetry.html" aria-current="page">OpenTelemetry</a>
+      <a href="accuracy.html">Accuracy</a>
+    </div>
+    <a class="github" href="https://github.com/JoelShajan/kaflag">
+      <svg viewBox="0 0 16 16" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.39v-1.49c-2.23.49-2.7-.95-2.7-.95-.36-.92-.89-1.16-.89-1.16-.73-.5.06-.49.06-.49.8.06 1.22.83 1.22.83.72 1.23 1.88.88 2.34.67.07-.52.28-.88.51-1.08-1.78-.2-3.65-.89-3.65-3.96 0-.87.31-1.59.82-2.15-.08-.2-.35-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4.01 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.52.56.83 1.28.83 2.15 0 3.08-1.88 3.75-3.66 3.95.29.25.55.74.55 1.49v2.21c0 .22.14.46.55.39A8 8 0 0 0 8 0Z"/></svg>
+      GitHub <span aria-hidden="true">↗</span>
+    </a>
+  </nav>
+</header>
+<main id="main">
+<article class="wrap">
+  <a class="back" href="./">← Kaflag</a>
+  <h1>Export Kafka consumer lag with OpenTelemetry</h1>
+  <p class="lead">Kaflag can send lag, committed offsets and cluster status directly to an OpenTelemetry Collector. The Prometheus endpoint stays available.</p>
+  <h2>Configure the OTLP receiver</h2>
+  <p>Start with a <a href="https://github.com/JoelShajan/kaflag/blob/main/docs/setup.md#run-from-source">working Kafka configuration</a>. Add or replace the top-level <code>otlp</code> section in <code>config.yaml</code>. This example uses gRPC with TLS. Replace the example host with your collector's address.</p>
+  <pre><code>otlp:
+  enabled: true
+  protocol: grpc
+  endpoint: collector.example.org:4317
+  insecure: false
+  interval: 15s
+  cardinality_limit: 10000</code></pre>
+  <p>For OTLP over HTTP, set <code>protocol: http</code> and use the HTTP receiver port, usually <code>4318</code>. Enter the host and port without a URL scheme or path. Keep <code>insecure: false</code> for TLS.</p>
+  <h2>Verify delivery</h2>
+  <pre><code>./kaflag -config config.yaml -check-config
+./kaflag -config config.yaml</code></pre>
+  <p>The first command checks configuration values offline. The second starts the exporter. Check the collector's metrics pipeline for the resource attribute <code>service.name=kaflag</code> after a poll and an export interval.</p>
+  <dl>
+    <dt><code>kaflag.cluster_up</code></dt>
+    <dd>Check for a value of 1 on each cluster.</dd>
+    <dt><code>kafka.consumergroup.group_lag</code></dt>
+    <dd>Filter by <code>cluster_name</code>, <code>group</code>, <code>topic</code> and <code>partition</code> to inspect lag in offsets.</dd>
+    <dt><code>kaflag.otlp.dropped_points</code></dt>
+    <dd>Points omitted in this collection because of the cardinality limit. This gauge excludes transport failures.</dd>
+  </dl>
+  <p>The limit applies to each instrument across all clusters. If points are missing, review group and topic filters before increasing the limit.</p>
+  <p><a href="https://github.com/JoelShajan/kaflag/blob/main/docs/configuration.md#otlp-export">OTLP settings and authentication →</a></p>
+</article>
+</main>
+<footer>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="kaflag.svg" width="24" height="24" alt="">Kaflag</a>
+    <a href="https://github.com/JoelShajan/kaflag/blob/main/LICENSE">MIT license</a>
+    <a href="https://github.com/JoelShajan/kaflag/releases">Releases</a>
+    <a href="https://github.com/JoelShajan/kaflag/blob/main/docs/setup.md">Documentation</a>
+    <a href="https://github.com/JoelShajan/kaflag/issues">Issues</a>
+  </div>
+</footer>
+</body>
+</html>
