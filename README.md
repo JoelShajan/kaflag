@@ -1,4 +1,4 @@
-# Kaflag
+# <img src="docs/kaflag.svg" width="34" height="34" alt=""> Kaflag
 
 [![CI](https://github.com/JoelShajan/kaflag/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/JoelShajan/kaflag/actions/workflows/ci.yaml)
 [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
