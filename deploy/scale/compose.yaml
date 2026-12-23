@@ -78,6 +78,7 @@ services:
     volumes: [data5:/var/lib/kafka/data]
   exporter:
     image: golang:1.26.12
+    stop_grace_period: 45s
     command: [/workspace/.cache/scale/bin/kaflag, -config, /workspace/deploy/scale/kaflag.yaml]
     working_dir: /workspace
     volumes: [../..:/workspace:ro]

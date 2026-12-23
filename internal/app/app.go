@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
 
 	"github.com/JoelShajan/kaflag/internal/collector"
 	"github.com/JoelShajan/kaflag/internal/config"
@@ -94,9 +93,7 @@ func Run(args []string) int {
 		}
 	}
 	cancel()
-	shutdown, stop := context.WithTimeout(context.Background(), 10*time.Second)
-	defer stop()
-	if err := srv.Shutdown(shutdown); err != nil {
+	if err := srv.Shutdown(context.Background()); err != nil {
 		logger.Error("HTTP shutdown failed", "err", err)
 		code = 1
 	}

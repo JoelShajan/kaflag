@@ -86,6 +86,14 @@ duplicate slashes or trailing slashes. Empty paths revert to defaults.
 The HTTP listener has no built-in authentication or TLS. Restrict access to
 monitoring clients. See [security guidance](../SECURITY.md).
 
+On shutdown, Kaflag stops accepting HTTP connections and lets active
+scrapes finish. The wait is the larger of `server.write_timeout` and ten
+seconds, plus one second for connection cleanup. That gives the default
+configuration 11 seconds and the scale profile 31 seconds. If the deadline
+expires, Kaflag closes the remaining connections and exits with an error.
+Allow extra time for collector cleanup when setting a container stop
+timeout. OTLP shutdown alone can take up to five more seconds.
+
 Kaflag marks a cluster down when a poll fails or the last snapshot expires.
 Snapshots expire after `2 × poll_interval + scrape_timeout` (40 seconds by default).
 Kaflag omits Kafka metrics for that cluster until a poll succeeds.
