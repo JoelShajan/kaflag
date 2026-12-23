@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: weekly
     groups:
+      kafka:
+        patterns: ["github.com/twmb/franz-go", "github.com/twmb/franz-go/*"]
+      prometheus:
+        patterns: ["github.com/prometheus/*"]
       opentelemetry:
         patterns: ["go.opentelemetry.io/*"]
   - package-ecosystem: github-actions
