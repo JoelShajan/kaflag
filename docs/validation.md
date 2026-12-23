@@ -91,8 +91,8 @@ The authentication tests used SASL/PLAIN with mutual TLS. We still need
 broker tests for denied permissions and for SCRAM and OAuth. The managed
 Kafka example has passed configuration checks only.
 
-The [large Kafka run](superscale-results.md) completed its offset checks
-across 52,965 partitions, then logged a shutdown timeout. The larger
-105,750-partition run used generated snapshots. Repeat the shutdown
-during a large scrape and measure memory use over a sustained workload
-before using these figures for sizing.
+The [shutdown retest](superscale-results.md#shutdown-retest) verified
+52,965 partition offsets and the exporter exited with code 0. A separate
+slow-reader test covered shutdown during a scrape. The larger run with
+105,750 partitions used generated snapshots. Measure memory use over a
+sustained workload before using these figures for sizing.
