@@ -20,6 +20,8 @@ jobs:
       - run: go mod tidy && git diff --exit-code -- go.mod go.sum
       - run: go vet -tags integration,accuracy ./...
       - run: go test -race -coverprofile=coverage.out ./...
+      - name: Drain a large scrape during shutdown
+        run: KAFLAG_SCALE_SYNTHETIC=true go test -count=1 -timeout 90s -run '^TestShutdownLargeScrape$' ./internal/server
       - run: go test ./internal/collector -run '^$' -fuzz FuzzTimeline -fuzztime 20s
       - run: go test ./... -run '^$' -bench . -benchmem -count 3 | tee benchmarks.txt
       - run: go build -trimpath -o bin/kaflag ./cmd/kaflag

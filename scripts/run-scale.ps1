@@ -115,8 +115,6 @@ try {
         $env:SCALE_TOPICS = "$stage"
         $env:SCALE_MEMBERS = "$([math]::Max(1, [int]($stage/500)))"
         if ($MembersPerGroup -gt 0) { $env:SCALE_MEMBERS = "$MembersPerGroup" }
-        $monitoringActive = $false
-        Invoke-Docker ($compose + @('stop', '-t', '45', 'load', 'exporter', 'prometheus', 'sampler'))
         Save-Snapshot
         Run-Tool "kaflag-scale-provision-$stage" @('-mode', 'provision', '-topics', "$stage", '-duration', '30m')
         $monitor = if ($NoPrometheus) { 'sampler' } else { 'prometheus' }
@@ -149,6 +147,12 @@ try {
             if ($healthy.Count -ne 5) { throw 'Streamed scrape has unhealthy clusters.' }
             Write-RunLog "Streamed metrics: samples=$($latest.samples) HTTP=$($latest.http_ms) ms bytes=$($latest.http_bytes)"
         }
+        # Stop the reader first. Check exit codes even on the last stage,
+        # before Compose removes the containers and their status.
+        $monitoringActive = $false
+        Invoke-Docker ($compose + @('stop', '-t', '45', $monitor, 'load'))
+        Invoke-Docker ($compose + @('stop', '-t', '45', 'exporter'))
+        Save-Snapshot
         Write-RunLog "PASS stage: $stage topics"
     }
     Write-RunLog 'PASS: all requested real-Kafka scale stages completed.'

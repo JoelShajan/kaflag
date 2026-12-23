@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -70,10 +71,20 @@ func (s *Server) Start() error {
 	return nil
 }
 
-// Shutdown gracefully stops the HTTP server.
+// Shutdown stops accepting scrapes and waits for active responses to finish.
 func (s *Server) Shutdown(ctx context.Context) error {
-	s.logger.Info("Shutting down HTTP server")
-	return s.httpSrv.Shutdown(ctx)
+	// The scale profile allows a 30s write. Give net/http an extra second
+	// to notice the last connection closing after its write deadline.
+	deadline := time.Now().Add(max(10*time.Second, s.httpSrv.WriteTimeout)).Add(time.Second)
+	ctx, cancel := context.WithDeadline(ctx, deadline)
+	defer cancel()
+	s.logger.Info("Shutting down HTTP server", "deadline", deadline)
+	if err := s.httpSrv.Shutdown(ctx); err != nil {
+		// Release blocked writers before the collector stops. A forced close
+		// must still reach the caller as a failed shutdown.
+		return errors.Join(err, s.httpSrv.Close())
+	}
+	return nil
 }
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {

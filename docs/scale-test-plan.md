@@ -78,6 +78,17 @@ Use `-MembersPerGroup` to set a fixed number of clients per group for all
 selected stages. The profile accepts multiples of 500 topics from 500 to
 5,000.
 
+### Reproduce a slow scrape during shutdown
+
+The [shutdown test](../internal/server/shutdown_test.go) opens a real
+Prometheus scrape on loopback. A synthetic label adds 54 MiB to the
+response. The reader pauses for 11 seconds while the server shuts down,
+then reads to the end. This isolates HTTP backpressure from Kafka polling.
+
+```sh
+KAFLAG_SCALE_SYNTHETIC=true go test ./internal/server -run '^TestShutdownLargeScrape$' -v -count=1 -timeout 90s
+```
+
 ## Workload
 
 The [profile](../tests/scale/profile.json) defines five clusters with equal
@@ -133,7 +144,9 @@ uses disjoint subscriptions. It does not check the group label or time-lag
 accuracy.
 
 The runner saves logs, workload status and Docker statistics in a timestamped
-directory under `test-results`. Review the stage completion messages in
+directory under `test-results`. Each stage stops the reader before it stops
+the exporter. The runner checks container exit codes before reporting a
+pass, including after the final stage. Review the completion messages in
 `run.log`. Check `metrics.jsonl` for Prometheus data or the per-stage
 `stage-*-streamed.jsonl` files for streaming data. Check actual write and
 read rates before you report throughput. A stage can pass below the target rate.
