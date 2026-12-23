@@ -23,9 +23,9 @@ and [Compose file](../compose.yaml).
 
 ## Install a preview
 
-[Preview 1](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.1)
+[Preview 2](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.2)
 includes a binary for each platform below. If you use Docker on Linux
-amd64, you can [pull the image directly](#use-the-preview-image).
+amd64 or arm64, you can [pull the image directly](#use-the-preview-image).
 
 ### Download an archive
 
@@ -43,7 +43,7 @@ On Linux or macOS, set `name` to match the downloaded file without
 checksum check fails or does not print `OK`.
 
 ```sh
-name=kaflag_v0.1.0-preview.1_linux_amd64
+name=kaflag_v0.1.0-preview.2_linux_amd64
 grep -F "  $name.tar.gz" SHA256SUMS | shasum -a 256 -c -
 tar -xzf "$name.tar.gz"
 cd "$name"
@@ -53,7 +53,7 @@ cd "$name"
 On Windows, use PowerShell.
 
 ```powershell
-$name = "kaflag_v0.1.0-preview.1_windows_amd64"
+$name = "kaflag_v0.1.0-preview.2_windows_amd64"
 $hash = (Get-FileHash "$name.zip" -Algorithm SHA256).Hash
 if ((Get-Content SHA256SUMS) -notcontains "$hash  $name.zip") { throw "Checksum mismatch" }
 Expand-Archive "$name.zip" -DestinationPath .
@@ -76,29 +76,37 @@ then start Kaflag. On Windows use `.\kaflag.exe` in both commands.
 
 ### Use the preview image
 
-Pull the Linux amd64 image and check its version.
+Pull the preview and check its version. Docker selects the Linux amd64
+or arm64 image for the current machine.
 
 ```sh
-docker pull ghcr.io/joelshajan/kaflag:v0.1.0-preview.1
-docker run --rm ghcr.io/joelshajan/kaflag:v0.1.0-preview.1 -version
+docker pull ghcr.io/joelshajan/kaflag:v0.1.0-preview.2
+docker run --rm ghcr.io/joelshajan/kaflag:v0.1.0-preview.2 -version
 ```
 
 Compare the digest from `docker pull` with the
-[release notes](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.1).
-If the machine can’t reach the registry, download `kaflag-image.tar` and
-`SHA256SUMS` on another machine. Verify the archive after copying it over,
-then use `docker load -i kaflag-image.tar` in place of the pull command.
+[release notes](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.2).
+For an offline install, download `SHA256SUMS` and either
+`kaflag-image-amd64.tar` or `kaflag-image-arm64.tar`. Check the file
+against the checksum list after you copy it over. The saved image has an
+architecture suffix. For example, on ARM64 use these commands to load it
+and give it the same local tag as the examples below.
+
+```sh
+docker load -i kaflag-image-arm64.tar
+docker tag ghcr.io/joelshajan/kaflag:v0.1.0-preview.2-arm64 ghcr.io/joelshajan/kaflag:v0.1.0-preview.2
+```
 
 For a plaintext broker, replace the example address with one the container
 can reach. This command works in PowerShell and a POSIX shell.
 
 ```sh
-docker run --rm -p 127.0.0.1:8000:8000 -e KAFKA_BROKERS=kafka.example.org:9092 ghcr.io/joelshajan/kaflag:v0.1.0-preview.1
+docker run --rm -p 127.0.0.1:8000:8000 -e KAFKA_BROKERS=kafka.example.org:9092 ghcr.io/joelshajan/kaflag:v0.1.0-preview.2
 ```
 
 [Check the first poll](#verify-the-connection) from another terminal.
 For a secured broker or multiple clusters, [mount your configuration](#run-a-container).
-Skip the local build and use `ghcr.io/joelshajan/kaflag:v0.1.0-preview.1`
+Skip the local build and use `ghcr.io/joelshajan/kaflag:v0.1.0-preview.2`
 where the commands use `kaflag:dev`.
 
 ## Try the dashboard
@@ -301,7 +309,7 @@ scrape succeeded. Check `kaflag_cluster_up` separately for Kafka poll status.
 | Port already in use | Stop the other setup. For a host process, use `-port 8002` and change the scrape target. |
 | Configuration check fails | Check the field name, YAML indentation and required environment variables. Use one YAML document. |
 | Readiness returns 503 | Read the logs for the affected cluster. Check DNS, advertised broker addresses, permissions and TLS settings. |
-| Preview 1 reports that the broker is too old for `ConsumerGroupDescribe` | If all groups are classic, set `collector.enable_kip848: false` and restart. Builds from the current source [select the API automatically](production-plan.md#which-group-api-does-kaflag-use). |
+| Preview 1 reports that the broker is too old for `ConsumerGroupDescribe` | If all groups are classic, set `collector.enable_kip848: false` and restart. Preview 2 and later builds [select the API automatically](production-plan.md#which-group-api-does-kaflag-use). |
 | Metrics have no group lag | Check for active assignments or stored commits. Check topic and group filters. |
 | Time lag is `NaN` | For a backlog, wait for two distinct end offsets. Check that the group has committed an offset. |
 | Grafana has no data | Check the Prometheus targets and workload logs. Run `docker compose --profile demo logs --tail 50 load kaflag prometheus`. |

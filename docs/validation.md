@@ -1,5 +1,19 @@
 # Validation record
 
+## Preview 2
+
+The [release notes](preview.md) explain the change in group discovery.
+The integration tests check classic groups on Kafka 3.9.1 and 4.1.2.
+The 4.1.2 case also checks a KIP-848 consumer alongside a classic group.
+The [shutdown retest](superscale-results.md#shutdown-retest) used an
+earlier development build. Its results apply to that run.
+
+The [release workflow](../.github/workflows/release.yaml) checks the
+Linux images on native amd64 and arm64 runners. It runs the version
+command and validates the example configuration on each. Use the
+[deployment checks](operations.md#deployment-checks) to verify your broker
+and workload before expanding a rollout.
+
 ## What we tested for Preview 1
 
 [Preview 1](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.1)

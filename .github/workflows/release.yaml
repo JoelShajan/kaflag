@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Preview version (v0.1.0-preview.1)
+        description: Preview version (v0.1.0-preview.2)
         required: true
         type: string
       push_image:
@@ -42,24 +42,30 @@ jobs:
           cd "$RUNNER_TEMP/$name"
           ./kaflag -version | grep -F "kaflag $VERSION (built $(cat "$GITHUB_WORKSPACE/dist/BUILD_DATE"), revision $GITHUB_SHA)"
           ./kaflag -config config.example.yaml -check-config
-      - name: Build and check the Linux amd64 image
+      - name: Build both Linux images and check amd64
         run: |
           date=$(cat dist/BUILD_DATE)
-          docker build --platform linux/amd64 --build-arg VERSION="$VERSION" \
-            --build-arg BUILD_DATE="$date" --build-arg REVISION="$GITHUB_SHA" \
-            -t "$IMAGE:$VERSION" .
-          docker run --rm "$IMAGE:$VERSION" -version | grep -F "kaflag $VERSION (built $date, revision $GITHUB_SHA)"
-          docker run --rm "$IMAGE:$VERSION" -config /etc/kaflag/config.yaml -check-config
-          docker save -o dist/kaflag-image.tar "$IMAGE:$VERSION"
-      - name: Generate image SBOM and check for high and critical vulnerabilities
+          for arch in amd64 arm64; do
+            tag="$IMAGE:$VERSION-$arch"
+            docker buildx build --platform "linux/$arch" --load --provenance=false \
+              --build-arg VERSION="$VERSION" --build-arg BUILD_DATE="$date" \
+              --build-arg REVISION="$GITHUB_SHA" -t "$tag" .
+            test "$(docker image inspect -f '{{.Os}}/{{.Architecture}}' "$tag")" = "linux/$arch"
+            docker save -o "dist/kaflag-image-$arch.tar" "$tag"
+          done
+          docker run --rm "$IMAGE:$VERSION-amd64" -version | grep -F "kaflag $VERSION (built $date, revision $GITHUB_SHA)"
+          docker run --rm "$IMAGE:$VERSION-amd64" -config /etc/kaflag/config.yaml -check-config
+      - name: Generate an SBOM and scan each saved image
         run: |
-          docker run --rm -v "$PWD/dist:/dist" "$TRIVY" image --input /dist/kaflag-image.tar \
-            --format cyclonedx --output /dist/kaflag-image.cdx.json
-          docker run --rm -v "$PWD/dist:/dist:ro" "$TRIVY" image --input /dist/kaflag-image.tar \
-            --scanners vuln --severity HIGH,CRITICAL --exit-code 1
-          cd dist
-          sha256sum kaflag-image.tar kaflag-image.cdx.json >> SHA256SUMS
-          sha256sum -c SHA256SUMS
+          for arch in amd64 arm64; do
+            file="kaflag-image-$arch"
+            docker run --rm -v "$PWD/dist:/dist" "$TRIVY" image --input "/dist/$file.tar" \
+              --format cyclonedx --output "/dist/$file.cdx.json"
+            docker run --rm -v "$PWD/dist:/dist:ro" "$TRIVY" image --input "/dist/$file.tar" \
+              --scanners vuln --severity HIGH,CRITICAL --exit-code 1
+            (cd dist && sha256sum "$file.tar" "$file.cdx.json" >> SHA256SUMS)
+          done
+          (cd dist && sha256sum -c SHA256SUMS)
       - name: Require passing CI on the same main commit
         env:
           GH_TOKEN: ${{ github.token }}
@@ -126,6 +132,16 @@ jobs:
           fi
           "./$name/$binary" -version | grep -F "kaflag $VERSION (built $(cat BUILD_DATE), revision $GITHUB_SHA)"
           "./$name/$binary" -config "$name/config.example.yaml" -check-config
+      - name: Run the saved arm64 image on native hardware
+        if: matrix.target == 'linux_arm64'
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          grep -F "  kaflag-image-arm64.tar" SHA256SUMS | sha256sum -c -
+          docker load -i kaflag-image-arm64.tar
+          image="ghcr.io/joelshajan/kaflag:$VERSION-arm64"
+          docker run --rm "$image" -version | grep -F "kaflag $VERSION (built $(cat BUILD_DATE), revision $GITHUB_SHA)"
+          docker run --rm "$image" -config /etc/kaflag/config.yaml -check-config
   image:
     needs: verify
     if: inputs.push_image && github.repository == 'JoelShajan/kaflag'
@@ -139,14 +155,24 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: kaflag-candidate
-      - name: Push the checked image
+      - name: Publish the checked images under one version tag
         env:
           VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
         run: |
           sha256sum -c SHA256SUMS
-          docker load -i kaflag-image.tar
-          image="ghcr.io/joelshajan/kaflag:$VERSION"
-          test "$(docker inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$image")" = "$GITHUB_SHA"
+          image=ghcr.io/joelshajan/kaflag
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$image"
+          sources=()
+          for arch in amd64 arm64; do
+            tag="$image:$VERSION-$arch"
+            docker load -i "kaflag-image-$arch.tar"
+            test "$(docker image inspect -f '{{.Architecture}}' "$tag")" = "$arch"
+            test "$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' "$tag")" = "$GITHUB_SHA"
+            docker push "$tag"
+            sources+=("$(docker image inspect -f '{{index .RepoDigests 0}}' "$tag")")
+          done
+          docker buildx imagetools create -t "$image:$VERSION" "${sources[@]}"
+          docker buildx imagetools inspect "$image:$VERSION" --raw > index.json
+          jq -e '[.manifests[].platform | .os + "/" + .architecture] | sort == ["linux/amd64","linux/arm64"]' index.json
+          docker buildx imagetools inspect "$image:$VERSION"

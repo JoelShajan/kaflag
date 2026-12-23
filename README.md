@@ -13,10 +13,18 @@ broker and never joins the groups you monitor. Each cluster has its own
 polling loop. Prometheus reads the latest results from `/metrics`, so
 adding another scrape target won’t cause extra Kafka requests.
 
-**[Download the preview](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.1)**
+**[Download Preview 2](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.2)**
 or [watch a recorded run](https://joelshajan.github.io/kaflag/).
 The [validation record](docs/validation.md) covers the broker versions
 we tested and the failure cases we still need to check.
+
+## What changed in Preview 2
+
+If you disabled KIP-848 to monitor an older cluster, you can now remove
+that override. Kaflag uses the classic API when Kafka omits a group’s type.
+It can also monitor classic and newer consumer groups in the same poll.
+The [preview notes](docs/preview.md) cover the Docker images and fixes
+for shutdown during a scrape.
 
 ## Workload dashboard
 
@@ -53,14 +61,14 @@ the local broker container. Keep real data out of it.
 ## Monitor your own cluster
 
 The [setup guide](docs/setup.md) covers binaries for Linux, macOS and
-Windows. The prebuilt container runs on Linux amd64. For a plaintext
+Windows. The prebuilt container runs on Linux amd64 and arm64. For a plaintext
 broker reachable from Docker, replace the example address and run this
 command in a POSIX shell.
 
 ```sh
 docker run --rm -p 127.0.0.1:8000:8000 \
   -e KAFKA_BROKERS=kafka.example.org:9092 \
-  ghcr.io/joelshajan/kaflag:v0.1.0-preview.1
+  ghcr.io/joelshajan/kaflag:v0.1.0-preview.2
 ```
 
 For a secured cluster, [mount a configuration file](docs/setup.md#run-a-container)
