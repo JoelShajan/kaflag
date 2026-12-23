@@ -31,6 +31,13 @@ gives the server 31 seconds to drain. Allow extra time for collector cleanup
 in the [container stop timeout](configuration.md#http-logging-and-polling).
 A canceled worker keeps the last snapshot available to the final scrape.
 
+## How long did a scrape take?
+
+On a local three-broker cluster with 10,000 partitions, the median HTTP
+scrape took 455 ms on native AMD64. The 95th percentile was 1.14 seconds.
+The [two-hour benchmark](performance.md#preview-2-on-10000-partitions)
+explains the workload and how we checked the lag values.
+
 ## What to check after the upgrade
 
 Compare a familiar group with its committed offsets. A partition that has

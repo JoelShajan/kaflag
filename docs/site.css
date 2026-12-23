@@ -108,6 +108,16 @@ dt { font-weight: bold }
 dd { margin-left: 0 }
 table { width: 100%; border-collapse: collapse; font-size: .95rem; font-variant-numeric: tabular-nums }
 caption { margin: 12px }
+.measurements th:last-child { white-space: normal }
+.measurements td { white-space: nowrap }
+.scrapes { margin: 24px 0; padding: 1em; background: #f8f9fd; border-radius: 10px }
+.scrapes figcaption { margin-bottom: .8em }
+.scrapes div { display: grid; grid-template-columns: 7.5em 1fr 2em; align-items: center; gap: .6em; font-size: .88rem; line-height: 2.1; text-align: right; font-variant-numeric: tabular-nums }
+.scrapes span { text-align: left }
+.scrapes meter { width: 100%; min-width: 0; height: 1.4em; background: transparent; border: none }
+.scrapes meter::-webkit-meter-bar { background: #e9e7f7; border: none }
+.scrapes meter::-webkit-meter-optimum-value { background: var(--purple) }
+.scrapes meter::-moz-meter-bar { background: var(--purple) }
 th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--line); font-weight: 450 }
 thead th { background: #f2f3f9; font-weight: 600 }
 td:last-child, th:last-child { text-align: right; white-space: nowrap }

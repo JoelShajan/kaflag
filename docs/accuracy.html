@@ -40,6 +40,7 @@
   <a class="back" href="./">← Kaflag</a>
   <h1>How we checked consumer lag against Kafka</h1>
   <p class="lead">In one test on Kafka 4.1.2, the first partition ended at offset 100. We set the group’s commit to 30 and expected a lag of 70. Then we moved the commit back to 10. Kaflag reported 90.</p>
+  <p>For the larger test, see the <a href="benchmark.html">two-hour Preview 2 benchmark</a>. We paused traffic at 34 checkpoints to compare 10,000 partition readings with Kafka.</p>
   <h2>What we compared</h2>
   <p>We used a single broker and kept the offsets fixed while Kaflag polled it. We read the offsets from Kafka before and after collecting the metrics. That extra read matters because a write between measurements can change the answer.</p>
   <p>All 21 partition readings matched the expected gaps in this run. We also checked the group and topic totals and the largest partition lag.</p>

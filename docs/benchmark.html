@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kafka lag exporter benchmark on 10,000 partitions | Kaflag</title>
+  <meta name="description" content="See how long Kaflag Preview 2 took to poll Kafka and serve metrics on native AMD64 during a two-hour run with 10,000 partitions.">
+  <link rel="canonical" href="https://joelshajan.github.io/kaflag/benchmark.html">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Kaflag">
+  <meta property="og:title" content="Kafka lag exporter benchmark on 10,000 partitions | Kaflag">
+  <meta property="og:description" content="See how long Kaflag Preview 2 took to poll Kafka and serve metrics on native AMD64 during a two-hour run with 10,000 partitions.">
+  <meta property="og:url" content="https://joelshajan.github.io/kaflag/benchmark.html">
+  <meta property="og:image" content="https://joelshajan.github.io/kaflag/kaflag-preview.png">
+  <meta property="og:image:alt" content="Kaflag with a recorded four-minute chart of Kafka consumer group lag">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="kaflag.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+<a href="#main" class="skip">Skip to content</a>
+<header>
+  <nav class="wrap" aria-label="Main">
+    <a class="brand" href="./"><img src="kaflag.svg" width="34" height="34" alt="">Kaflag</a>
+    <div class="links">
+      <a href="./#start">Quick start</a>
+      <a href="prometheus.html">Prometheus</a>
+      <a href="opentelemetry.html">OpenTelemetry</a>
+      <a href="accuracy.html">Accuracy</a>
+    </div>
+    <a class="github" href="https://github.com/JoelShajan/kaflag">
+      <svg viewBox="0 0 16 16" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.39v-1.49c-2.23.49-2.7-.95-2.7-.95-.36-.92-.89-1.16-.89-1.16-.73-.5.06-.49.06-.49.8.06 1.22.83 1.22.83.72 1.23 1.88.88 2.34.67.07-.52.28-.88.51-1.08-1.78-.2-3.65-.89-3.65-3.96 0-.87.31-1.59.82-2.15-.08-.2-.35-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4.01 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.52.56.83 1.28.83 2.15 0 3.08-1.88 3.75-3.66 3.95.29.25.55.74.55 1.49v2.21c0 .22.14.46.55.39A8 8 0 0 0 8 0Z"/></svg>
+      GitHub <span aria-hidden="true">↗</span>
+    </a>
+  </nav>
+</header>
+<main id="main">
+<article class="wrap">
+  <a class="back" href="./">← Kaflag</a>
+  <h1>Two hours on 10,000 Kafka partitions</h1>
+  <p class="lead">In our local Preview 2 test, the median scrape took 455 ms. Of the 657 scrapes we recorded, 51 took longer than a second.</p>
+  <p>We measured the Linux AMD64 image running natively on an x86-64 host. The ARM64 image also passed the offset checks under emulation on the same machine. We have no native ARM64 performance results.</p>
+
+  <h2>Where the time went</h2>
+  <p>Kaflag polled Kafka every five seconds. Our HTTP client read the cached metrics roughly every ten seconds. Reading the full response usually took longer than collecting the offsets from Kafka.</p>
+  <table class="measurements">
+    <caption>Native AMD64 exporter, 657 samples</caption>
+    <thead><tr><th scope="col">Measurement</th><th scope="col">Median</th><th scope="col">95th percentile</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Kafka poll</th><td>97 ms</td><td>308 ms</td></tr>
+      <tr><th scope="row">HTTP scrape</th><td>455 ms</td><td>1,143 ms</td></tr>
+    </tbody>
+  </table>
+  <figure class="scrapes">
+    <figcaption>How long did each scrape take?</figcaption>
+    <div><span>Up to 0.5 s</span><meter min="0" max="657" value="421" aria-label="Up to half a second"></meter>421</div>
+    <div><span>Over 0.5 to 1 s</span><meter min="0" max="657" value="185" aria-label="Over half a second through one second"></meter>185</div>
+    <div><span>Over 1 to 2 s</span><meter min="0" max="657" value="42" aria-label="Over one second through two seconds"></meter>42</div>
+    <div><span>Over 2 s</span><meter min="0" max="657" value="9" aria-label="Over two seconds"></meter>9</div>
+  </figure>
+  <p>The slowest scrape took 2.55 seconds. If you’re choosing a timeout, measure full scrapes from your own Prometheus server. Your network and the number of series you collect will affect that choice.</p>
+  <p>Median resident memory was 182 MiB and the peak was 209 MiB. The process used a median of 0.13 CPU cores. The <a href="https://github.com/JoelShajan/kaflag/blob/main/docs/performance.md#preview-2-on-10000-partitions">measurement notes</a> cover sampling and resource limits.</p>
+
+  <h2>What happened during a burst?</h2>
+  <p>We ran Kafka 4.1.2 on three brokers with 500 topics and 10 consumer groups. Each data partition had one replica. We kept broker data in memory-backed storage with a two-minute retention setting.</p>
+  <p>The producer normally aimed for 20,000 records per second. Eight times during the run, we raised that target to 80,000 for 30 seconds. At the busiest checkpoint, the groups were a combined 1,451,800 offsets behind. By the final check they had caught up.</p>
+  <p>Kafka acknowledged 148,336,000 writes. That averages 20,592 records per second including the pauses. This was the traffic Kaflag monitored. We didn’t test the maximum rate the cluster could sustain.</p>
+
+  <h2>How we checked the readings</h2>
+  <p>We paused traffic at 34 checkpoints and read offsets directly from Kafka before and after each comparison. At 33 checkpoints we needed another scrape while the exporters caught up. The pauses added up to about eight minutes.</p>
+  <p>Once the readings settled, all 10,000 partitions matched at every checkpoint. The group and topic totals matched too. These comparisons used fixed offsets. They leave open how far a cached reading can trail a moving group, and how accurate the estimate in seconds is.</p>
+  <p><a href="accuracy.html">See how a single partition behaves after an offset reset →</a></p>
+</article>
+</main>
+<footer>
+  <div class="wrap">
+    <a class="brand" href="./"><img src="kaflag.svg" width="24" height="24" alt="">Kaflag</a>
+    <a href="https://github.com/JoelShajan/kaflag/blob/main/LICENSE">MIT license</a>
+    <a href="https://github.com/JoelShajan/kaflag/releases">Releases</a>
+    <a href="https://github.com/JoelShajan/kaflag/blob/main/docs/setup.md">Documentation</a>
+    <a href="https://github.com/JoelShajan/kaflag/issues">Issues</a>
+  </div>
+  <p class="wrap attribution">Kaflag is an independent project. Apache Kafka and Kafka are trademarks of The Apache Software Foundation.</p>
+</footer>
+</body>
+</html>

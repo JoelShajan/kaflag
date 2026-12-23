@@ -14,6 +14,11 @@ command and validates the example configuration on each. Use the
 [deployment checks](operations.md#deployment-checks) to verify your broker
 and workload before expanding a rollout.
 
+The [two-hour benchmark](performance.md#preview-2-on-10000-partitions)
+used three brokers and 10,000 partitions. All 34 comparisons matched
+Kafka with traffic paused and offsets held steady. We report performance
+for native AMD64.
+
 ## What we tested for Preview 1
 
 [Preview 1](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.1)
@@ -95,7 +100,7 @@ for the timing limits.
 
 ## Limits and open checks
 
-The single-broker tests leave an important question open. When a broker
+The two-hour run kept all brokers online. When a broker
 fails and Kafka moves a group to another coordinator, how long does it take
 for the right lag values to return? Repeat the [recovery check](operations.md#check-recovery)
 on a multi-broker cluster. Also take one cluster offline while a second
