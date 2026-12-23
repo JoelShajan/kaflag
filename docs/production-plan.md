@@ -21,6 +21,20 @@ can contain observations from different times. The
 [accuracy test](operations.md#test-lag-accuracy) holds offsets steady to
 make the comparison repeatable.
 
+## Which group API does Kaflag use?
+
+The group list already tells Kaflag which API to use. Older brokers omit
+the group type, so Kaflag goes straight to `DescribeGroups`. It also uses
+that API when Kafka reports a classic group. A group listed with type
+`consumer` goes to `ConsumerGroupDescribe` instead. The protocol name
+alone can be `consumer` in either case.
+
+Kaflag makes this choice on every poll. A cluster upgrade or a change in
+group type takes effect without restarting the exporter. If a group
+changes between listing and description, a missing group ID from the
+newer API triggers a classic lookup. An unsupported API version also
+allows a classic lookup. Authorization errors and timeouts fail the poll.
+
 ## Offset lag
 
 Let `C` be the next offset the group committed and `E` the partition end.

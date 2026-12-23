@@ -131,7 +131,7 @@ func TestKnownBacklogResetCatchupAndDeletion(t *testing.T) {
 
 func requireGroupType(t *testing.T, ctx context.Context, client *kgo.Client, group, want string) {
 	t.Helper()
-	// kadm.ListGroups exposes ProtocolType ("consumer" for both) but omits GroupType.
+	// Check the broker response independently of the exporter's kadm mapping.
 	for _, shard := range client.RequestSharded(ctx, kmsg.NewPtrListGroupsRequest()) {
 		if shard.Err != nil {
 			t.Fatal(shard.Err)
@@ -179,7 +179,7 @@ func TestActiveClassicAndConsumerGroups(t *testing.T) {
 			}
 			wantType := "classic"
 			if modern {
-				// franz-go v1.21.6 gates its KIP-848 consumer behind this context key.
+				// Opt in to the KIP-848 consumer in the pinned franz-go client.
 				opts = append(opts, kgo.WithContext(context.WithValue(ctx, "opt_in_kafka_next_gen_balancer_beta", true)))
 				wantType = "consumer"
 			} else {
@@ -205,10 +205,22 @@ func TestActiveClassicAndConsumerGroups(t *testing.T) {
 			}
 			requireGroupType(t, ctx, producer, group, wantType)
 			produce(t, ctx, producer, name, 0, 20)
-			client := monitor(t, cfg, modern)
+			// Exercise both APIs in the same poll on a modern broker.
+			idle := name + "-idle"
+			if modern {
+				commit(t, ctx, adm, idle, name, 0, 5)
+				t.Cleanup(func() { _, _ = adm.DeleteGroups(ctx, idle) })
+				requireGroupType(t, ctx, producer, idle, "classic")
+			}
+			client := monitor(t, cfg, true)
 			snapshot, err := client.FetchClusterSnapshot(ctx)
 			if err != nil {
 				t.Fatal(err)
+			}
+			if modern {
+				if got := snapshot.GroupSummaries[idle]; got.TotalLag != 15 || got.MemberCount != 0 {
+					t.Fatalf("classic group alongside KIP-848: %+v", got)
+				}
 			}
 			found := 0
 			for _, offset := range snapshot.GroupOffsets {

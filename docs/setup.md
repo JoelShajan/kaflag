@@ -301,6 +301,7 @@ scrape succeeded. Check `kaflag_cluster_up` separately for Kafka poll status.
 | Port already in use | Stop the other setup. For a host process, use `-port 8002` and change the scrape target. |
 | Configuration check fails | Check the field name, YAML indentation and required environment variables. Use one YAML document. |
 | Readiness returns 503 | Read the logs for the affected cluster. Check DNS, advertised broker addresses, permissions and TLS settings. |
+| Preview 1 reports that the broker is too old for `ConsumerGroupDescribe` | If all groups are classic, set `collector.enable_kip848: false` and restart. Builds from the current source [select the API automatically](production-plan.md#which-group-api-does-kaflag-use). |
 | Metrics have no group lag | Check for active assignments or stored commits. Check topic and group filters. |
 | Time lag is `NaN` | For a backlog, wait for two distinct end offsets. Check that the group has committed an offset. |
 | Grafana has no data | Check the Prometheus targets and workload logs. Run `docker compose --profile demo logs --tail 50 load kaflag prometheus`. |
