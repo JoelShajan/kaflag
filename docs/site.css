@@ -91,11 +91,10 @@ pre code { display: block; white-space: pre-wrap; font-size: .89rem }
 .copy { position: absolute; top: 12px; right: 10px; display: grid; place-items: center; height: 34px; min-width: 34px; color: #dbdcf4; border-radius: 6px; font-size: .8rem }
 .copy:hover { background: #ffffff22 }
 .details { background: #f8f9fd; border-top: 1px solid var(--line) }
-.details p { max-width: 80ch }
-.guides { margin-top: 38px; display: grid; grid-template-columns: repeat(3,1fr); gap: 5% }
-.guides a { text-decoration: none; color: var(--body) }
-.guides a:hover h3, .guides span { color: var(--purple) }
-.guides h3 { color: var(--ink); margin-bottom: 12px }
+.details .split { align-items: start }
+.details h2 { font-size: 1.75rem; line-height: 1.22 }
+.details p { max-width: 55ch }
+.details p + p { margin-top: 14px }
 footer .brand { font-size: 1.15rem }
 .attribution { padding-bottom: 22px; font-size: .8rem; color: var(--body) }
 footer div.wrap { min-height: 100px; font-size: .86rem }
@@ -127,7 +126,7 @@ td:last-child, th:last-child { text-align: right; white-space: nowrap }
   nav, footer div.wrap { flex-wrap: wrap; padding-block: 15px; gap: 12px }
   .links { order: 1; width: 100%; justify-content: space-between; font-size: clamp(.74rem, 3.45vw, .95rem); gap: 4px }
   .github { font-size: .86rem; padding: 6px 10px }
-  .split, .guides { grid-template-columns: 1fr; gap: 32px }
+  .split { grid-template-columns: 1fr; gap: 32px }
   .hero .split, .start, .details { padding-block: 44px }
   .hero { background: linear-gradient(#fff 35%,#f2f0ff) }
   .hero::before { mask-image: linear-gradient(transparent 40%, #0007) }
@@ -143,6 +142,11 @@ td:last-child, th:last-child { text-align: right; white-space: nowrap }
   footer .brand { width: 100% }
   article.wrap { padding-top: 10px }
   th, td { padding: 7px 4px; font-size: .83rem }
+}
+@media (max-width: 480px) {
+  pre { padding-inline: 13px 37px }
+  .copy { right: 2px }
+  pre code { font-size: clamp(.72rem, 3.2vw, .81rem) }
 }
 @media (max-width: 420px) {
   .choices:not([hidden]) { gap: 17px }

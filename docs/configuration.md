@@ -1,11 +1,8 @@
 # Configuration reference
 
-Kaflag reads one YAML document at startup. Restart Kaflag after you change
-the file, credentials or certificates. Start with the [local example](../config.example.yaml)
-or the [Confluent Cloud example](../confluent.example.yaml).
-The tables show the default values. Some examples change these values.
-
-Use this file if the broker runs on the same host at port 19092.
+Start with the smallest file that can reach your broker. This example
+works from the host when the local Compose broker listens on port 19092.
+Save it as `config.yaml`.
 
 ```yaml
 server:
@@ -15,10 +12,18 @@ clusters:
     bootstrap_brokers: ["localhost:19092"]
 ```
 
-Run `go run ./cmd/kaflag -config config.yaml -check-config` from the repository root.
-This command checks the file structure and settings. It rejects unknown fields
-and extra YAML documents. Use Go durations such as `500ms`, `15s` or `1m30s`.
-The check does not connect to Kafka or OTLP, read certificates or open a port.
+From a source checkout, run `go run ./cmd/kaflag -config config.yaml -check-config`.
+With a downloaded binary, run `./kaflag -config config.yaml -check-config`.
+The check rejects unknown fields and extra YAML documents. It runs offline,
+so you still need to [verify the first poll](setup.md#verify-the-connection)
+and check OTLP delivery separately.
+
+Kaflag reads the file once at startup. Restart it after edits or certificate
+changes. Use Go durations such as `500ms` or `15s`. The tables below show
+the defaults in the code. The [full example](../config.example.yaml)
+changes some of them. For a managed broker, see the
+[Confluent Cloud example](../confluent.example.yaml) and the
+[limits of our testing](validation.md#limits-and-open-checks).
 
 ## Flags and environment
 
@@ -142,7 +147,9 @@ where Kaflag runs. Keep credentials out of source control.
 
 ## OTLP export
 
-Add this section to your file to send metrics over gRPC with TLS.
+Use this example if your collector accepts gRPC over TLS and requires a
+bearer token. Replace the host and set `OTLP_TOKEN` in the environment.
+If your receiver needs no token, omit the `headers` block.
 
 ```yaml
 otlp:

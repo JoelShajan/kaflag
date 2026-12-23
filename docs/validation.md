@@ -1,8 +1,22 @@
 # Validation record
 
+## What we tested for Preview 1
+
+[Preview 1](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.1)
+was built from [commit 87512f8](https://github.com/JoelShajan/kaflag/commit/87512f8ece9a2f48b7408bbea94757f0fe2d99af).
+The [CI run](https://github.com/JoelShajan/kaflag/actions/runs/49153866522)
+covers the broker tests and demo. The
+[release run](https://github.com/JoelShajan/kaflag/actions/runs/49153865378)
+records the archive checks on each target platform and the Linux amd64
+image build.
+
+The local measurements below came from development builds. Use the
+[release checklist](open-source-release.md) to repeat the checks for
+another version.
+
 ## Preview preparation on 14 December 2026
 
-The build now uses Go 1.26.12. After the dependency updates, a local
+We used Go 1.26.12 to prepare the preview. After the dependency updates, a local
 `govulncheck` run with the integration and accuracy tags reported no
 known vulnerabilities. The result depends on the database and the target
 platform. Repeat the checks for the release commit.
@@ -67,14 +81,18 @@ for the timing limits.
 
 ## Limits and open checks
 
-- Real-broker tests for SCRAM, OAuth and managed Kafka services remain open.
-- Further tests must cover denied permissions, multi-broker failover,
-  coordinator changes and recovery when one cluster becomes unavailable.
-- The October [scale tests](superscale-results.md) verified up to 52,965
-  partitions on Kafka. A larger test used generated snapshots. The large
-  Kafka run logged a shutdown timeout after its offset checks.
-- Sustained load, memory stability and shutdown during large scrapes need
-  further testing. See the [benchmark results](performance.md) for the
-  conditions of the earlier measurements.
-- Hosted CI, release scans and installation from a public artifact remain
-  separate [release checks](open-source-release.md).
+The single-broker tests leave an important question open. When a broker
+fails and Kafka moves a group to another coordinator, how long does it take
+for the right lag values to return? Repeat the [recovery check](operations.md#check-recovery)
+on a multi-broker cluster. Also take one cluster offline while a second
+one stays healthy and check which metrics remain available.
+
+The authentication tests used SASL/PLAIN with mutual TLS. We still need
+broker tests for denied permissions and for SCRAM and OAuth. The managed
+Kafka example has passed configuration checks only.
+
+The [large Kafka run](superscale-results.md) completed its offset checks
+across 52,965 partitions, then logged a shutdown timeout. The larger
+105,750-partition run used generated snapshots. Repeat the shutdown
+during a large scrape and measure memory use over a sustained workload
+before using these figures for sizing.

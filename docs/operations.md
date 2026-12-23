@@ -1,7 +1,10 @@
 # Testing and operations
 
-See the [setup guide](setup.md) for the local demo and the
-[validation record](validation.md) for the results of specific runs.
+If a dashboard reading looks wrong, start with the
+[first poll checks](setup.md#verify-the-connection). If the exporter is
+healthy but the numbers still disagree, use the
+[fixed-offset test](#test-lag-accuracy) on a disposable broker. The
+[validation record](validation.md) shows what we observed in earlier runs.
 
 ## Local validation
 
@@ -127,7 +130,10 @@ to measure error across different write rates.
 
 ## Check recovery
 
-Use a disposable demo. First confirm that `/readyz` returns HTTP 200.
+Start the [local demo](setup.md#try-the-dashboard) and wait for
+`/readyz` to return HTTP 200. Pick a group that appears in `/metrics`
+so you can check that its lag disappears during the outage and returns
+after recovery.
 
 1. Run `docker compose stop kafka`.
 2. Wait for a failed poll. Check for `kaflag_cluster_up` equal to 0, an increase
@@ -138,8 +144,10 @@ Use a disposable demo. First confirm that `/readyz` returns HTTP 200.
    Confirm that readiness and the expected metrics return. Check the load
    process separately. Restart it if it stopped during the outage.
 
-Test multi-broker failover, changes of coordinator and partial cluster
-outages in an environment that supports those conditions.
+This exercise stops the only broker in the demo. To check failover,
+use a cluster where a different broker can take over as group coordinator.
+Record how long it takes for the group’s metrics to return and compare
+them with Kafka after the group settles.
 
 ## Performance and soak tests
 

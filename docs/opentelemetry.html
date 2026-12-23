@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Export Kafka consumer lag with OpenTelemetry and OTLP | Kaflag</title>
-  <meta name="description" content="Send Kafka consumer group metrics from Kaflag to an OpenTelemetry Collector over HTTP or gRPC. Configure TLS, endpoints and cardinality limits.">
+  <meta name="description" content="Configure Kaflag to send Kafka consumer lag to an OpenTelemetry Collector. Find missing partitions and size the OTLP limit across clusters.">
   <link rel="canonical" href="https://joelshajan.github.io/kaflag/opentelemetry.html">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Kaflag">
   <meta property="og:title" content="Export Kafka consumer lag with OpenTelemetry and OTLP | Kaflag">
-  <meta property="og:description" content="Send Kafka consumer group metrics from Kaflag to an OpenTelemetry Collector over HTTP or gRPC. Configure TLS, endpoints and cardinality limits.">
+  <meta property="og:description" content="Configure Kaflag to send Kafka consumer lag to an OpenTelemetry Collector. Find missing partitions and size the OTLP limit across clusters.">
   <meta property="og:url" content="https://joelshajan.github.io/kaflag/opentelemetry.html">
   <meta property="og:image" content="https://joelshajan.github.io/kaflag/kaflag-preview.png">
   <meta property="og:image:alt" content="Kaflag with a recorded four-minute chart of Kafka consumer group lag">
@@ -38,10 +38,10 @@
 <main id="main">
 <article class="wrap">
   <a class="back" href="./">← Kaflag</a>
-  <h1>Export Kafka consumer lag with OpenTelemetry</h1>
-  <p class="lead">Kaflag can send lag, committed offsets and cluster status directly to an OpenTelemetry Collector. The Prometheus endpoint stays available.</p>
-  <h2>Configure the OTLP receiver</h2>
-  <p>Start with a <a href="https://github.com/JoelShajan/kaflag/blob/main/docs/setup.md#run-from-source">working Kafka configuration</a>. Add or replace the top-level <code>otlp</code> section in <code>config.yaml</code>. This example uses gRPC with TLS. Replace the example host with your collector's address.</p>
+  <h1>Send Kafka consumer lag to OpenTelemetry</h1>
+  <p class="lead">If your team already runs an OpenTelemetry Collector, Kaflag can send it metrics directly over OTLP. You can keep scraping <code>/metrics</code> while you check the results.</p>
+  <h2>Choose the receiver</h2>
+  <p>Start with a <a href="https://github.com/JoelShajan/kaflag/blob/main/docs/setup.md#run-from-source">working Kafka configuration</a>. Find the <code>otlp</code> section in <code>config.yaml</code> or add it at the top level. This example connects to a gRPC receiver with TLS. Replace the example address with your collector’s host and port.</p>
   <pre><code>otlp:
   enabled: true
   protocol: grpc
@@ -49,20 +49,17 @@
   insecure: false
   interval: 15s
   cardinality_limit: 10000</code></pre>
-  <p>For OTLP over HTTP, set <code>protocol: http</code> and use the HTTP receiver port, usually <code>4318</code>. Enter the host and port without a URL scheme or path. Keep <code>insecure: false</code> for TLS.</p>
-  <h2>Verify delivery</h2>
+  <p>For HTTP, change <code>protocol</code> to <code>http</code> and enter the HTTP receiver’s port, usually <code>4318</code>. Leave the scheme and path out of the address. Keep <code>insecure: false</code> when using TLS.</p>
+  <h2>Check that the metrics arrive</h2>
+  <p>From the directory containing the binary, check the file and then start Kaflag. The check runs offline. You’ll see connection errors only when Kaflag runs.</p>
   <pre><code>./kaflag -config config.yaml -check-config
 ./kaflag -config config.yaml</code></pre>
-  <p>The first command checks configuration values offline. The second starts the exporter. Check the collector's metrics pipeline for the resource attribute <code>service.name=kaflag</code> after a poll and an export interval.</p>
-  <dl>
-    <dt><code>kaflag.cluster_up</code></dt>
-    <dd>Check for a value of 1 on each cluster.</dd>
-    <dt><code>kafka.consumergroup.group_lag</code></dt>
-    <dd>Filter by <code>cluster_name</code>, <code>group</code>, <code>topic</code> and <code>partition</code> to inspect lag in offsets.</dd>
-    <dt><code>kaflag.otlp.dropped_points</code></dt>
-    <dd>Points omitted in this collection because of the cardinality limit. This gauge excludes transport failures.</dd>
-  </dl>
-  <p>The limit applies to each instrument across all clusters. If points are missing, review group and topic filters before increasing the limit.</p>
+  <p>Allow time for the first Kafka poll and the next export. In your metrics backend, look for <code>service.name=kaflag</code>. Each healthy cluster should have <code>kaflag.cluster_up</code> equal to 1.</p>
+  <p>Pick a group you know has committed offsets. Find <code>kafka.consumergroup.group_lag</code> for one partition. Compare it with the Prometheus value for the same group and partition. On a busy topic the two samples may come from different polls.</p>
+  <h2>Why is one cluster missing partitions?</h2>
+  <p>Suppose two clusters each produce 6,000 partition lag series. With the limit above, only 10,000 of those 12,000 points fit in one collection. Kaflag processes clusters in name order, so the second cluster can lose 2,000 points even when its Kafka poll succeeded.</p>
+  <p>Check <code>kaflag.otlp.dropped_points</code> for the total omitted in the current collection. The warning log breaks it down by instrument. A zero here tells you nothing about network failures.</p>
+  <p>Review the groups and topics you need before raising the limit. A larger export needs more memory and must fit the receiver’s message size limit.</p>
   <p><a href="https://github.com/JoelShajan/kaflag/blob/main/docs/configuration.md#otlp-export">OTLP settings and authentication →</a></p>
 </article>
 </main>

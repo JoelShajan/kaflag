@@ -1,8 +1,14 @@
 # Prepare a public preview
 
-Use one commit for the checks, downloads, image and tag. The first proposed
-version is `v0.1.0-preview.1`. Keep the preview label until the
-[open checks](validation.md#limits-and-open-checks) have been reviewed.
+[Preview 1](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.1)
+is already published. The commands below use its version to illustrate
+the naming convention. Choose a new version before you build or push a
+candidate. Keep the existing tag and image unchanged.
+
+Run the checks on the commit you plan to tag. If you change the source,
+build the downloads again and repeat the checks. Review the
+[open test cases](validation.md#limits-and-open-checks) before changing
+the preview label.
 
 ## Review the source
 
@@ -76,11 +82,11 @@ image to the registry after all platform checks pass. Review its digest
 and skip the manual push in step 1. Check package visibility separately.
 Create the GitHub prerelease after you review the build.
 
-1. From the verified artifact directory, run `docker load -i kaflag-image.tar`.
+1. For a manual push, set `version` to the new tag. From the verified artifact directory, run `docker load -i kaflag-image.tar`.
    Check the tag, source revision and configuration again. Sign in to
    [GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
    with package write access. Push the exact tested tag with
-   `docker push ghcr.io/joelshajan/kaflag:v0.1.0-preview.1`. Record the
+   `docker push "ghcr.io/joelshajan/kaflag:$version"`. Record the
    registry digest. Confirm the package is public and test a signed-out pull.
 2. Create a GitHub release draft. Point the tag at the reviewed commit.
    Select **Set as a pre-release**. Include the commit ID, registry digest,

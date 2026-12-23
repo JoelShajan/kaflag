@@ -1,10 +1,13 @@
 # Five-cluster scale test
 
-Use this test to measure Kafka polling and Prometheus scrapes as the number
-of partitions and consumers increases. Start with 500 topics. Review the
-resource use before you add more topics. The [recorded results](superscale-results.md)
-cover Kafka runs up to 2,500 topics and a separate test with generated data
-for 5,000 topics.
+Start with 500 topics and check that the host can keep up before you add
+more. Choose the reader based on what you want to measure. Prometheus
+stores the samples. The streaming reader lets you measure how long a
+scrape takes without retaining every partition series.
+
+In the [previous run](superscale-results.md) the exporter timed out during
+shutdown after the 2,500-topic Kafka test. Leave enough time to check the
+final scrape and shutdown logs before advancing to a larger stage.
 
 ## Select a test
 

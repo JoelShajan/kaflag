@@ -2,23 +2,24 @@
 
 ## One poll per cluster
 
-Each configured cluster has a worker. A worker starts its first poll when
-Kaflag starts. It uses the configured interval for subsequent polls.
+Kaflag starts polling as soon as it starts up. Each cluster has its own
+worker. If one broker takes a long time to answer, the workers for other
+clusters can keep collecting data.
 
-1. Get topic metadata and list groups. Apply the configured filters.
-2. Describe the selected groups and fetch their committed offsets in batches.
-3. Fetch the start and end offsets of the selected partitions in parallel.
-4. Match commits and assignments to partitions. Calculate the lag and group
-   totals. Update time history if time estimates are enabled.
-5. Store the snapshot and the prepared Prometheus samples. If OTLP is
-   enabled, make the snapshot available for the next export.
+A worker lists groups and topics, applies your filters and fetches the
+selected groups’ commits in batches. It then requests the start and end
+offsets in parallel. The worker matches those bounds to each partition’s
+assignments and commits before calculating group totals.
 
-An HTTP scrape reads the prepared samples. Kafka requests continue even
-when there are no HTTP scrapes.
+Prometheus reads the samples prepared during this poll. If you enable
+OTLP, the next export also uses the saved results. Kafka polling continues
+even when nobody scrapes the endpoint.
 
-Kafka can accept writes and commits between requests. Reading commits
-before end offsets reduces one source of timing error. The snapshot can
-still contain observations from different times.
+This matters when you compare a dashboard with Kafka’s command line.
+Kafka can accept a commit or a new write between requests. Even one poll
+can contain observations from different times. The
+[accuracy test](operations.md#test-lag-accuracy) holds offsets steady to
+make the comparison repeatable.
 
 ## Offset lag
 
@@ -43,6 +44,12 @@ commit and reports unknown lag. An unknown lag makes the corresponding
 sum and maximum unknown.
 
 ## Estimated time lag
+
+Imagine a partition that stays at offset 100 through second 60. At second
+70 the broker reports 200. If the group has committed 150, Kaflag estimates
+that the partition reached that point halfway through the interval. At
+second 70 the estimated delay is five seconds. A burst of writes late in
+that interval would make the estimate too high.
 
 For each partition, Kaflag keeps a fixed number of distinct end offsets.
 It records the first and last time it observed each offset. Repeated polls
@@ -69,10 +76,6 @@ fraction = (C - A) / (B - A)
 estimated_time = tA + fraction * (tB - tA)
 lag_seconds = max(0, now - estimated_time)
 ```
-
-For example, the end stays at 100 through second 60. At second 70 it
-reaches 200. For a commit of 150, the estimated time is second 65.
-The estimated lag at second 70 is five seconds.
 
 If `C` equals the oldest offset, Kaflag uses the first observation of
 that offset. For an earlier commit, it extrapolates. Let `F` and `L` be

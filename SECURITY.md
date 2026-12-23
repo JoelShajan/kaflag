@@ -2,12 +2,13 @@
 
 ## Report a vulnerability
 
-Use [private vulnerability reporting](https://github.com/JoelShajan/kaflag/security/advisories/new) if available. If you cannot find one, open an issue asking for a private
-contact. Keep vulnerability details, credentials, internal addresses and
-record data out of public issues.
+Send a [private report](https://github.com/JoelShajan/kaflag/security/advisories/new)
+if the option is available. If the link is unavailable, open a public issue
+asking for a private contact. Save the details for the private conversation.
 
-Include the affected version and configuration, the impact and a minimal
-example in the private report. Remove secrets from logs and examples.
+Tell us which version you ran and how to reproduce the problem with
+sample data. Describe the impact. Remove secrets and internal addresses
+from any configuration or log excerpts before sharing them.
 
 ## Kafka access
 

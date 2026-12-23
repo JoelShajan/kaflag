@@ -1,7 +1,13 @@
 # Kaflag Prometheus metrics
 
-Scrape `/metrics` to read the latest results. Kaflag polls each Kafka cluster
-in the background. An HTTP scrape reads the cache.
+To see whether a group is falling behind, graph
+`kafka_consumergroup_group_sum_lag`. If the total rises, use
+`kafka_consumergroup_group_lag` to find the partitions responsible.
+The [Grafana walkthrough](https://joelshajan.github.io/kaflag/prometheus.html)
+has a query you can run against the demo.
+
+Kaflag polls Kafka in the background. Scraping `/metrics` more often gives
+you another copy of the same readings until the next poll finishes.
 
 ## Labels
 
@@ -64,21 +70,29 @@ label contains the group state that Kafka reports, such as `Stable` or `Empty`.
 
 ### Unknown values and time estimates
 
-- If a partition has no commit, its group offset and lag values are `NaN`.
-  If Kaflag knows the commit but cannot find the partition bounds in a
-  successful poll, it keeps the commit and sets the lag values to `NaN`.
-- An unknown lag makes the corresponding sum or maximum `NaN`. For example,
-  if one partition has a lag of 7 and another has no commit, the group sum
-  is `NaN`. A threshold alert on the sum alone can miss this condition.
-- When a commit reaches or exceeds the end offset, both lag gauges read zero.
-  For a backlog, Kaflag needs two distinct end offsets to estimate the delay.
-  Until then, the time estimate is `NaN`.
-- Kaflag estimates when the partition end reached the committed offset. It
-  interpolates between observations and uses the average rate for commits
-  that predate the history. Changes in the write rate can affect the estimate.
-  Record age and time to clear the backlog require separate measurements.
-- Kaflag resets the history if the end offset decreases. A restart clears all
-  history. Set `collector.interpolate_time_lag: false` to omit both time gauges.
+Suppose one partition has a lag of 7 and another has no commit yet.
+Reporting 7 as the group total would hide the unknown part of the backlog.
+Kaflag returns `NaN` for the affected sum and maximum. A threshold alert
+alone can miss this case. The [PromQL examples](#promql-examples) include
+a check for incomplete totals.
+
+| What you see | What to check |
+| --- | --- |
+| Group offset and lag are both `NaN` | Has the group committed an offset for this partition yet? |
+| The commit is present but offset lag is `NaN` | Kaflag could not find partition bounds for this commit in an otherwise successful poll. |
+| Only the delay in seconds is `NaN` | For a backlog, Kaflag needs two distinct end offsets. A restart or a drop in the partition end clears the relevant history. |
+| Both lag gauges are zero | The commit reached or passed the selected end offset. |
+| A whole cluster’s lag series disappeared | Check [poll health](#poll-and-health-metrics) and the Prometheus scrape. |
+
+The time estimate answers a specific question. How long ago did the partition
+end reach the consumer’s committed offset? Kaflag interpolates between
+observations. For older commits it uses the average write rate in the
+available history. Bursty writes can make the estimate less reliable.
+
+To predict when a consumer will catch up, you also need its processing
+rate. To measure message age, you need record timestamps. See the
+[calculation and worked example](production-plan.md#estimated-time-lag).
+Set `collector.interpolate_time_lag: false` to omit both time gauges.
 
 ## Poll and health metrics
 

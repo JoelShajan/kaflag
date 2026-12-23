@@ -1,9 +1,14 @@
 # Contributing to Kaflag
 
-Describe the problem and the behavior you expect. For a bug, include a small
-example, the Go version, the Kafka version and the group protocol. Remove
-credentials, broker addresses and private group names from examples and logs.
-Use the [security reporting procedure](SECURITY.md) for suspected vulnerabilities.
+If a lag reading looks wrong, include a small example with the committed
+offset and partition end. Tell us what Kaflag reported and what you
+expected. Include the relevant versions and the consumer group protocol
+so we can reproduce the problem.
+
+Replace real broker addresses and group names with examples. Remove
+credentials from logs. If you suspect a vulnerability, use the
+[private reporting procedure](SECURITY.md) instead of posting details
+in a public issue.
 
 ## Check a change
 
