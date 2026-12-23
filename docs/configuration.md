@@ -79,7 +79,7 @@ changes the destination and keeps the first cluster's credentials.
 | `collector.scrape_timeout` | `10s` | Positive deadline for Kafka requests in a cluster poll. HTTP scrapes read the cache. |
 | `collector.time_lag_window_size` | `10` | Distinct end-offset observations retained per partition. Minimum 2 even with estimation disabled. |
 | `collector.interpolate_time_lag` | `true` | Estimate time lag from offset history. Disable to omit time-lag series and history. |
-| `collector.enable_kip848` | `true` | Try the consumer group API first. Use the classic API for classic groups. Set `false` to use only the classic API. |
+| `collector.enable_kip848` | `true` | Use KIP-848 for groups Kafka identifies as `consumer`. Use the classic API for classic groups and when Kafka omits the group type. Set `false` to force the classic API. |
 
 Use three distinct absolute paths without query strings, patterns, spaces,
 duplicate slashes or trailing slashes. Empty paths revert to defaults.

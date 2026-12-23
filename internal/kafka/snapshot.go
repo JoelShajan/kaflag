@@ -66,7 +66,8 @@ func (c *Client) FetchClusterSnapshot(ctx context.Context) (snapshot *ClusterSna
 	}
 	for first := 0; first < len(groups); first += batchSize {
 		batch := groups[first:min(first+batchSize, len(groups))]
-		if err := c.describeGroups(ctx, batch, snapshot); err != nil {
+		classic, consumer := splitGroupIDs(batch, listed, c.enableKIP848)
+		if err := describeGroups(ctx, c.adm, classic, consumer, snapshot); err != nil {
 			return snapshot, err
 		}
 		responses := c.adm.FetchManyOffsets(ctx, batch...)
@@ -132,45 +133,95 @@ func (c *Client) FetchClusterSnapshot(ctx context.Context) (snapshot *ClusterSna
 	return snapshot, nil
 }
 
-func (c *Client) describeGroups(ctx context.Context, ids []string, snapshot *ClusterSnapshot) error {
-	classicIDs := ids
-	if c.enableKIP848 {
-		consumer, err := c.adm.DescribeConsumerGroups(ctx, ids...)
-		if err != nil && !errors.Is(err, kerr.UnsupportedVersion) {
+// ListGroups before v5 omits GroupType. ProtocolType can be "consumer"
+// for either group type, so only an explicit consumer group needs KIP-848.
+// Reuse homogeneous batches without allocating or changing the offset order.
+func splitGroupIDs(ids []string, listed kadm.ListedGroups, enabled bool) (classic, consumer []string) {
+	if !enabled {
+		return ids, nil
+	}
+	n := 0
+	for _, id := range ids {
+		if listed[id].GroupType == "consumer" {
+			n++
+		}
+	}
+	switch n {
+	case 0:
+		return ids, nil
+	case len(ids):
+		return nil, ids
+	}
+	classic = make([]string, 0, len(ids)-n)
+	consumer = make([]string, 0, n)
+	for _, id := range ids {
+		if listed[id].GroupType == "consumer" {
+			consumer = append(consumer, id)
+		} else {
+			classic = append(classic, id)
+		}
+	}
+	return classic, consumer
+}
+
+type groupDescriber interface {
+	DescribeConsumerGroups(context.Context, ...string) (kadm.DescribedConsumerGroups, error)
+	DescribeGroups(context.Context, ...string) (kadm.DescribedGroups, error)
+}
+
+// A single unsupported coordinator must not hide a failure on another one.
+func onlyUnsupportedVersion(err error) bool {
+	if shards, ok := errors.AsType[*kadm.ShardErrors](err); ok {
+		for _, shard := range shards.Errs {
+			if !errors.Is(shard.Err, kerr.UnsupportedVersion) {
+				return false
+			}
+		}
+		return len(shards.Errs) > 0
+	}
+	return errors.Is(err, kerr.UnsupportedVersion)
+}
+
+func describeGroups(ctx context.Context, adm groupDescriber, classicIDs, consumerIDs []string, snapshot *ClusterSnapshot) error {
+	if len(consumerIDs) > 0 {
+		consumer, err := adm.DescribeConsumerGroups(ctx, consumerIDs...)
+		if err != nil && !onlyUnsupportedVersion(err) {
 			return fmt.Errorf("describing consumer groups: %w", err)
 		}
-		if err == nil {
-			classicIDs = nil
-			for _, id := range ids {
-				g, ok := consumer[id]
-				if !ok {
-					return fmt.Errorf("missing consumer group description for %q", id)
-				}
-				if errors.Is(g.Err, kerr.GroupIDNotFound) || errors.Is(g.Err, kerr.UnsupportedVersion) {
-					classicIDs = append(classicIDs, id)
-					continue
-				}
-				if g.Err != nil {
-					return fmt.Errorf("consumer group %q: %w", id, g.Err)
-				}
-				desc := GroupDescription{GroupID: id, State: g.State, Protocol: g.AssignorName, ProtocolType: "consumer"}
-				for _, m := range g.Members {
-					member := GroupMember{MemberID: m.MemberID, ClientID: m.ClientID, ClientHost: m.ClientHost, Assignments: make(map[string][]int32)}
-					for topic, partitions := range m.Assignment {
-						for partition := range partitions {
-							member.Assignments[topic] = append(member.Assignments[topic], partition)
-						}
-					}
-					desc.Members = append(desc.Members, member)
-				}
-				snapshot.GroupDescriptions[id] = desc
+		for _, id := range consumerIDs {
+			g, ok := consumer[id]
+			if !ok && err != nil {
+				// Keep successful shards and retry only the unresolved groups.
+				classicIDs = append(classicIDs, id)
+				continue
 			}
+			if !ok {
+				return fmt.Errorf("missing consumer group description for %q", id)
+			}
+			if errors.Is(g.Err, kerr.GroupIDNotFound) || errors.Is(g.Err, kerr.UnsupportedVersion) {
+				classicIDs = append(classicIDs, id)
+				continue
+			}
+			if g.Err != nil {
+				return fmt.Errorf("consumer group %q: %w", id, g.Err)
+			}
+			desc := GroupDescription{GroupID: id, State: g.State, Protocol: g.AssignorName, ProtocolType: "consumer"}
+			for _, m := range g.Members {
+				member := GroupMember{MemberID: m.MemberID, ClientID: m.ClientID, ClientHost: m.ClientHost, Assignments: make(map[string][]int32)}
+				for topic, partitions := range m.Assignment {
+					for partition := range partitions {
+						member.Assignments[topic] = append(member.Assignments[topic], partition)
+					}
+				}
+				desc.Members = append(desc.Members, member)
+			}
+			snapshot.GroupDescriptions[id] = desc
 		}
 	}
 	if len(classicIDs) == 0 {
 		return nil
 	}
-	classic, err := c.adm.DescribeGroups(ctx, classicIDs...)
+	classic, err := adm.DescribeGroups(ctx, classicIDs...)
 	if err != nil {
 		return fmt.Errorf("describing classic groups: %w", err)
 	}
