@@ -1,6 +1,6 @@
 # Prepare a public preview
 
-[Preview 1](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.1)
+[Preview 2](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.2)
 is already published. The commands below use its version to illustrate
 the naming convention. Choose a new version before you build or push a
 candidate. Keep the existing tag and image unchanged.
@@ -42,24 +42,21 @@ commit on `main` and enter the full preview version. Leave the image push
 option off for a rehearsal. The [workflow](../.github/workflows/release.yaml)
 requires a successful [CI](../.github/workflows/ci.yaml) push run for
 the same commit before it uploads the candidate. Review the
-race, Kafka, authentication, accuracy and demo results. The packaging job
-checks the Go dependencies, builds five archives and one Linux amd64
-image, tests the Linux amd64 archive and image, creates a CycloneDX image
-inventory and checks the image for high and critical vulnerabilities.
-Separate jobs run the remaining archives on Linux arm64, Windows amd64
-and both Mac architectures. Check that all four jobs passed.
+race, Kafka, authentication, accuracy and demo results. The packaging job builds five archives and the Linux images for amd64
+and arm64. It produces a CycloneDX inventory for each image and scans
+both for high and critical vulnerabilities. Each Linux runner checks its
+own image. The remaining jobs run the native Mac and Windows binaries.
 
-Download the `kaflag-candidate` workflow artifact. Extract it into a new
-directory and run `sha256sum -c SHA256SUMS` there. Check the image with
-`trivy image --input kaflag-image.tar`. Review all severities. Keep the
-build log, commit ID, scan date and results with the release record.
+Extract the `kaflag-candidate` artifact into an empty directory. Run
+`sha256sum -c SHA256SUMS` there. Review both inventories and the scan
+logs. Keep the results with the release record.
 
 For a local rehearsal, use Python 3.9 or later, Docker and the Go version
 in [go.mod](../go.mod). Start with a clean checkout and an empty `dist`
 directory. Use a POSIX shell.
 
 ```sh
-version=v0.1.0-preview.1
+version=v0.1.0-preview.2
 python3 scripts/package.py "$version"
 (cd dist && sha256sum -c SHA256SUMS)
 docker build --platform linux/amd64 --build-arg VERSION="$version" \
@@ -77,22 +74,15 @@ that the compiler produced a file for the target.
 
 ## Publish after review
 
-When you select the image push option, the final job pushes the checked
-image to the registry after all platform checks pass. Review its digest
-and skip the manual push in step 1. Check package visibility separately.
-Create the GitHub prerelease after you review the build.
-
-1. For a manual push, set `version` to the new tag. From the verified artifact directory, run `docker load -i kaflag-image.tar`.
-   Check the tag, source revision and configuration again. Sign in to
-   [GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)
-   with package write access. Push the exact tested tag with
-   `docker push "ghcr.io/joelshajan/kaflag:$version"`. Record the
-   registry digest. Confirm the package is public and test a signed-out pull.
+1. Select the image push option for the final build. The workflow publishes
+   the two verified images and creates a version tag from their digests.
+   Run `docker buildx imagetools inspect "ghcr.io/joelshajan/kaflag:$version"`.
+   Confirm both Linux platforms and record the index digest. Test a signed-out pull.
 2. Create a GitHub release draft. Point the tag at the reviewed commit.
    Select **Set as a pre-release**. Include the commit ID, registry digest,
    tested platforms, installation instructions and known limits.
-3. Attach the five archives, `kaflag-image.tar`, `kaflag-image.cdx.json`
-   and `SHA256SUMS`. Check each filename against the checksum list.
+3. Attach the five archives, both `kaflag-image-*.tar` files, their matching
+   `kaflag-image-*.cdx.json` inventories and `SHA256SUMS`. Check each filename against the checksum list.
    Attach build provenance when available. Checksums verify file contents.
    They do not identify the publisher.
 4. Publish the preview. Repeat the [install steps](setup.md#install-a-preview)

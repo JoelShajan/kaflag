@@ -40,7 +40,7 @@
 <div class="hero">
   <div class="wrap split">
     <section>
-      <a class="release" href="https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.1"><i></i>v0.1.0-preview.1 <span aria-hidden="true">↗</span></a>
+      <a class="release" href="https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.2"><i></i>v0.1.0-preview.2 <span aria-hidden="true">↗</span></a>
       <h1>Kafka consumer<br><em>lag exporter</em></h1>
       <p class="lead">Kaflag measures how far each consumer group has fallen behind in Apache Kafka. It reports lag in offsets and estimates the delay in seconds. You can use it with Prometheus or OpenTelemetry.</p>
       <div class="actions">
@@ -82,13 +82,13 @@ docker compose --profile demo up -d --build --wait</code></pre>
       <h3>Docker</h3>
       <pre><code>docker run --rm -p 127.0.0.1:8000:8000 \
   -e KAFKA_BROKERS=kafka.example.org:9092 \
-  ghcr.io/joelshajan/kaflag:v0.1.0-preview.1</code></pre>
-      <p>The preview image runs on Linux amd64. In a POSIX shell, replace the example address with a plaintext broker the container can reach. For SASL or TLS, <a href="https://github.com/JoelShajan/kaflag/blob/main/docs/setup.md#run-a-container">mount a configuration file</a>.</p>
+  ghcr.io/joelshajan/kaflag:v0.1.0-preview.2</code></pre>
+      <p>Docker picks the Linux amd64 or arm64 image for your machine. In a POSIX shell, replace the example address with a plaintext broker the container can reach. For SASL or TLS, <a href="https://github.com/JoelShajan/kaflag/blob/main/docs/setup.md#run-a-container">mount a configuration file</a>.</p>
       <p>After the first poll, <a href="http://localhost:8000/readyz" rel="nofollow">readiness ↗</a> should report <code>ready</code>. If it doesn’t, check the broker addresses Kafka advertises to clients.</p>
     </section>
     <section>
       <h3>Binaries</h3>
-      <p><a href="https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.1">Download the preview and SHA256SUMS ↗</a></p>
+      <p><a href="https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.2">Download the preview and SHA256SUMS ↗</a></p>
       <p>Linux and macOS builds cover amd64 and arm64. On Windows, use the amd64 ZIP. <a href="https://github.com/JoelShajan/kaflag/blob/main/docs/setup.md#download-an-archive">Check the download</a> and extract it. Copy <code>config.example.yaml</code> to <code>config.yaml</code> and enter your brokers. For local access, set <code>server.host</code> to <code>127.0.0.1</code>.</p>
       <p>Run these commands from the extracted directory. In PowerShell use <code>.\kaflag.exe</code> in place of <code>./kaflag</code>.</p>
       <pre><code>./kaflag -config config.yaml -check-config
@@ -105,9 +105,10 @@ docker compose --profile demo up -d --build --wait</code></pre>
       <a class="more" href="prometheus.html">Run the query behind the graph →</a>
     </div>
     <div>
-      <h2>What Kaflag reads from Kafka</h2>
+      <h2>What changed in Preview 2?</h2>
+      <p>You can now use the same Docker tag on Linux AMD64 and ARM64. Kaflag also chooses the group API automatically. When an older broker leaves out the group type, Kaflag uses the classic API.</p>
       <p>For each partition, Kaflag compares the group’s committed offset with the end offset Kafka reports. It reads broker metadata without joining the group or reading your messages.</p>
-      <p>Kaflag polls each cluster independently. Prometheus reads the latest results from memory. You can also <a href="opentelemetry.html">export them over OTLP</a>.</p>
+      <p>See the <a href="https://github.com/JoelShajan/kaflag/blob/main/docs/preview.md">upgrade notes</a> if you previously disabled KIP-848 or run large scrapes.</p>
       <a class="more" href="accuracy.html">Compare the readings with Kafka →</a>
     </div>
   </div>

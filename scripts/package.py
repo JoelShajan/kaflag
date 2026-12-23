@@ -65,11 +65,11 @@ def portable(member):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("version", help="v0.1.0-preview.1")
+    parser.add_argument("version", help="v0.1.0-preview.2")
     parser.add_argument("--out", default="dist", type=Path)
     args = parser.parse_args()
     if not re.fullmatch(r"v0\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-preview\.[1-9][0-9]*", args.version):
-        parser.error("expected a preview version such as v0.1.0-preview.1")
+        parser.error("expected a preview version such as v0.1.0-preview.2")
     if subprocess.check_output(["git", "status", "--porcelain"]):
         parser.error("build from a clean checkout")
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
