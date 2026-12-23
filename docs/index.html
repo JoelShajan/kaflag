@@ -107,11 +107,26 @@ docker compose --profile demo up -d --build --wait</code></pre>
     <div>
       <h2>What changed in Preview 2?</h2>
       <p>You can now use the same Docker tag on Linux AMD64 and ARM64. Kaflag also chooses the group API automatically. When an older broker leaves out the group type, Kaflag uses the classic API.</p>
-      <p>For each partition, Kaflag compares the group’s committed offset with the end offset Kafka reports. It reads broker metadata without joining the group or reading your messages.</p>
       <p>See the <a href="https://github.com/JoelShajan/kaflag/blob/main/docs/preview.md">upgrade notes</a> if you previously disabled KIP-848 or run large scrapes.</p>
-      <a class="more" href="accuracy.html">Compare the readings with Kafka →</a>
+      <a class="more" href="accuracy.html">How we check lag against Kafka →</a>
     </div>
   </div>
+</section>
+<section class="wrap split start">
+  <div>
+    <h2>Two hours on 10,000 partitions</h2>
+    <p>In a separate Preview 2 test, we sent eight bursts of traffic through a three-broker Kafka cluster. We paused traffic to check the offsets at 34 points during the run.</p>
+    <a class="more" href="benchmark.html">Read the benchmark and its limits →</a>
+  </div>
+  <table>
+    <caption>Native AMD64 exporter on a local cluster</caption>
+    <tbody>
+      <tr><th scope="row">Median Kafka poll</th><td>97 ms</td></tr>
+      <tr><th scope="row">Median HTTP scrape</th><td>455 ms</td></tr>
+      <tr><th scope="row">95th percentile HTTP scrape</th><td>1.14 s</td></tr>
+      <tr><th scope="row">Median resident memory</th><td>182 MiB</td></tr>
+    </tbody>
+  </table>
 </section>
 </main>
 <footer>

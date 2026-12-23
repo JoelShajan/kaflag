@@ -26,6 +26,11 @@ It can also monitor classic and newer consumer groups in the same poll.
 The [preview notes](docs/preview.md) cover the Docker images and fixes
 for shutdown during a scrape.
 
+In a [two-hour benchmark](https://joelshajan.github.io/kaflag/benchmark.html)
+on native AMD64, all 657 scrapes included lag for all 10,000 partitions.
+We paused traffic at 34 checkpoints to compare the readings with Kafka.
+The offsets matched at each checkpoint after the exporter caught up.
+
 ## Workload dashboard
 
 You can try Kaflag without access to a Kafka cluster. The demo starts a

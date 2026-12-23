@@ -1,12 +1,94 @@
 # Performance measurements
 
-If you’re sizing a deployment, start with the workload closest to yours.
-The six-partition demo used about 26 MiB of exporter memory. In a separate
-run, fetching 1,200 commits for 100 idle groups took 6.85–10.29 ms per
-fetch. For a much larger workload, see the [five-cluster results](superscale-results.md),
-including the shutdown timeout.
+## Preview 2 on 10,000 partitions
 
-We took these measurements on 16 October 2026 with Go 1.26.5 and Kafka
+We ran the [Preview 2 image](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.2)
+for two hours on a local Kafka 4.1.2 cluster. The numbers below describe
+the **native Linux AMD64 exporter** on an x86-64 host. The ARM64 image also
+passed the offset checks under emulation on the same host. We have no
+native ARM64 benchmark results.
+
+### Workload
+
+Three brokers shared 500 topics with 20 partitions each. Ten consumer
+groups each read 50 topics. Each data partition had one replica. To keep
+storage small, the brokers used memory-backed storage capped at 768 MiB
+each, with a two-minute retention setting. The clients and both exporters
+shared the machine with the brokers. Each exporter container had a limit
+of 1.5 CPU cores and 490 MiB of memory. We set the HTTP write timeout
+to 40 seconds and the Kafka poll timeout to 20 seconds.
+
+The producer sent 128-byte records. It targeted 20,000 writes/s and raised
+the target to 80,000 writes/s for eight 30-second bursts. The consumers
+could fall behind during a burst. The largest backlog we verified at a
+checkpoint was 1,451,800 offsets. The final checkpoint showed zero lag.
+
+| Workload measurement | Result |
+| --- | ---: |
+| Acknowledged writes | 148,336,000 |
+| Committed reads | 148,336,000 |
+| Average writes/s, including pauses | 20,592 |
+| Median writes/s in steady sampling windows | 19,999 |
+| Median writes/s in burst sampling windows | 79,994 |
+
+These rates describe traffic through Kafka. Kaflag reads offsets and group
+metadata. Its work depends on the number of partitions and groups it
+monitors. The test did not establish a maximum rate.
+
+### Exporter measurements on native AMD64
+
+Kaflag polled every five seconds. The HTTP client aimed to scrape every
+ten seconds. The 657 samples below exclude provisioning and warm-up.
+Every sample contained all 10,000 partition lag values. The exporter
+recorded four failed polls during startup and none during measurement.
+
+| Measurement | Median | 95th percentile | Peak |
+| --- | ---: | ---: | ---: |
+| Latest Kafka poll observed at scrape time | 97 ms | 308 ms | 933 ms |
+| Full local HTTP scrape | 455 ms | 1,143 ms | 2,549 ms |
+| Resident memory | 182 MiB | 191 MiB | 209 MiB |
+| CPU use in cores | 0.13 | 0.29 | 0.64 |
+
+The poll measures the time to get a Kafka snapshot. The scrape measures
+the time to serve and read the HTTP response from cached results.
+Of 657 scrapes, 51 took longer than one second, including nine that took
+longer than two seconds. See the [scrape distribution](https://joelshajan.github.io/kaflag/benchmark.html).
+
+Linux process sampling began about 84 seconds into the run. Median
+resident memory was 182 MiB in the first five minutes of those samples
+and 180 MiB in the last five. Longer runs and different group layouts
+could give different results.
+
+### How we checked accuracy
+
+At 34 checkpoints the driver paused traffic and flushed outstanding
+writes. It read the partition ends and group commits directly from Kafka,
+then compared them with the exported offsets and lag. It also checked
+topic and group totals and the largest lag in each group. A second read
+from Kafka confirmed the offsets stayed fixed during each comparison.
+
+All 34 checkpoints matched after polling caught up. At 33 checkpoints
+the test needed another scrape before both exporters agreed with Kafka.
+The pauses took about 495 seconds in total. This checks offset calculations
+at fixed positions. It leaves open how far a cached reading can trail a
+moving workload and how accurate the delay estimate in seconds is.
+
+### Workload latency
+
+For each sampling window the driver recorded latency percentiles. The
+median of the window p95s was 17 ms for a producer acknowledgement and
+8 ms for a commit. For delivery from producer to consumer it was 389 ms.
+In 43 windows, delivery p95 reached the recorder’s 60-second ceiling.
+The actual delay in those windows could have been longer. These figures
+describe the workload, independently of the HTTP scrape times above.
+
+## Earlier development measurements
+
+The six-partition demo and idle-group benchmark below used a development
+build. For a larger workload, see the [five-cluster results](superscale-results.md)
+and the follow-up shutdown test.
+
+We took the earlier measurements on 16 October 2026 with Go 1.26.5 and Kafka
 4.1.2. The Linux containers shared a Windows host running Docker Desktop
 on an AMD Ryzen 5 5600H. The development build included uncommitted
 changes. Repeat the test with your release and hardware before choosing
