@@ -1,8 +1,13 @@
 # Set up Kaflag
 
-For the demo and source build, run commands from the directory that contains
-`go.mod` and `compose.yaml`. The examples use port 8000 for Kaflag. Stop one setup
-before you start another on the same port.
+If you want to see lag change as a consumer falls behind, start with the
+[local demo](#try-the-dashboard). It includes its own broker. If you already
+have a Kafka cluster, you can [download Kaflag](#install-a-preview) without
+cloning the repository.
+
+The demo and source commands assume you’re in the directory containing
+`compose.yaml`. All examples use port 8000. Stop one setup before starting
+another on that port.
 
 | Goal | What you need |
 | --- | --- |
@@ -18,10 +23,9 @@ and [Compose file](../compose.yaml).
 
 ## Install a preview
 
-Check [GitHub Releases](https://github.com/JoelShajan/kaflag/releases) for a
-published preview. If there is no release, use the demo or build from source.
-The commands below use `v0.1.0-preview.1` as an example. Use the same version
-for the archive, checksums and image.
+[Preview 1](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.1)
+includes a binary for each platform below. If you use Docker on Linux
+amd64, you can [pull the image directly](#use-the-preview-image).
 
 ### Download an archive
 
@@ -72,32 +76,37 @@ then start Kaflag. On Windows use `.\kaflag.exe` in both commands.
 
 ### Use the preview image
 
-The preview image targets Linux on amd64. To use the download from
-GitHub Releases, verify `kaflag-image.tar` against `SHA256SUMS` as above
-and run the following commands.
-
-```sh
-docker load -i kaflag-image.tar
-docker run --rm ghcr.io/joelshajan/kaflag:v0.1.0-preview.1 -version
-```
-
-If the release notes list a registry digest, you can also pull the image
-directly. Compare the digest from
-`docker pull` with the digest in the release notes.
+Pull the Linux amd64 image and check its version.
 
 ```sh
 docker pull ghcr.io/joelshajan/kaflag:v0.1.0-preview.1
 docker run --rm ghcr.io/joelshajan/kaflag:v0.1.0-preview.1 -version
 ```
 
-Follow [Run a container](#run-a-container). Skip the build step and
-replace `kaflag:dev` in both commands with the full image name above.
+Compare the digest from `docker pull` with the
+[release notes](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.1).
+If the machine can’t reach the registry, download `kaflag-image.tar` and
+`SHA256SUMS` on another machine. Verify the archive after copying it over,
+then use `docker load -i kaflag-image.tar` in place of the pull command.
+
+For a plaintext broker, replace the example address with one the container
+can reach. This command works in PowerShell and a POSIX shell.
+
+```sh
+docker run --rm -p 127.0.0.1:8000:8000 -e KAFKA_BROKERS=kafka.example.org:9092 ghcr.io/joelshajan/kaflag:v0.1.0-preview.1
+```
+
+[Check the first poll](#verify-the-connection) from another terminal.
+For a secured broker or multiple clusters, [mount your configuration](#run-a-container).
+Skip the local build and use `ghcr.io/joelshajan/kaflag:v0.1.0-preview.1`
+where the commands use `kaflag:dev`.
 
 ## Try the dashboard
 
-This setup starts Kafka, Kaflag, a test producer and consumer, Prometheus,
-and Grafana. It uses a separate local broker. Keep the demo on your machine.
-Grafana permits anonymous viewing and the workload control API has no login.
+Docker Compose starts a local broker and generates traffic for one consumer
+group. The included Grafana dashboard reads from Prometheus. Keep the demo
+on your machine because Grafana allows anonymous viewing and the workload
+control API has no login.
 
 1. Check that Docker is running. Make sure ports 19092, 8000, 8001, 9090 and
    3000 are free on the host.
@@ -117,8 +126,8 @@ Grafana permits anonymous viewing and the workload control API has no login.
 3. Open [readiness](http://localhost:8000/readyz). Wait for
    `{"status":"ready"}`. The first Kafka poll can finish after the containers start.
 4. Open [Grafana](http://localhost:3000/d/kaflag-overview). Watch the write
-   rate, committed read rate and lag for at least one minute. The demo changes
-   the read quota every 30 seconds. The poll and scrape intervals are five seconds.
+   rate and the committed read rate for a minute. When the consumer slows
+   down, watch lag grow. Its quota changes every 30 seconds. The poll and scrape intervals are five seconds.
 5. Open [Prometheus](http://localhost:9090) and run this query.
 
    ```promql
@@ -242,8 +251,10 @@ It selects only groups and topics whose names start with `kaflag-`.
 
 ## Verify the connection
 
-Open these URLs in a browser. You can also use `curl` or PowerShell
-`Invoke-RestMethod` from a second terminal.
+First check that the process answers on `/healthz`. Then open `/readyz`.
+The process can answer HTTP requests while it’s still waiting for Kafka.
+Once it’s ready, look for a familiar group on `/metrics`. A successful poll
+can still omit groups that your account cannot see.
 
 | URL | Expected result |
 | --- | --- |
@@ -251,9 +262,10 @@ Open these URLs in a browser. You can also use `curl` or PowerShell
 | [Readiness](http://127.0.0.1:8000/readyz) | HTTP 200 and `{"status":"ready"}` after all clusters have a fresh successful poll |
 | [Metrics](http://127.0.0.1:8000/metrics) | `kaflag_cluster_up{cluster_name="local"} 1` for the local example |
 
-To scrape Kaflag from Prometheus on the same host, add this job to
-`scrape_configs` in your Prometheus configuration. Use a reachable service
-address if Prometheus runs on a different host or in a container.
+For a new Prometheus configuration on the same host, use the example
+below. If you already have a `scrape_configs` list, append only the job.
+From a separate container, replace the loopback address with an address
+Prometheus can reach.
 
 ```yaml
 scrape_configs:

@@ -1,14 +1,16 @@
 # Performance measurements
 
-On 2026-10-16, a six-partition demo used about 26 MiB of exporter memory.
-A separate benchmark fetched 1,200 committed offsets across 100 idle groups
-in 6.85–10.29 ms per fetch. The two workloads measure different costs.
+If you’re sizing a deployment, start with the workload closest to yours.
+The six-partition demo used about 26 MiB of exporter memory. In a separate
+run, fetching 1,200 commits for 100 idle groups took 6.85–10.29 ms per
+fetch. For a much larger workload, see the [five-cluster results](superscale-results.md),
+including the shutdown timeout.
 
-These historical runs used Go 1.26.5 and Kafka 4.1.2 in Linux containers on
-Docker Desktop for Windows, sharing an AMD Ryzen 5 5600H host. The source was
-a development build with uncommitted changes. No exact release revision is
-available for these numbers. Rerun the benchmarks on the version and hardware
-you intend to deploy.
+We took these measurements on 16 October 2026 with Go 1.26.5 and Kafka
+4.1.2. The Linux containers shared a Windows host running Docker Desktop
+on an AMD Ryzen 5 5600H. The development build included uncommitted
+changes. Repeat the test with your release and hardware before choosing
+resource limits.
 
 ## Demo with one active group
 

@@ -3,36 +3,27 @@
 [![CI](https://github.com/JoelShajan/kaflag/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/JoelShajan/kaflag/actions/workflows/ci.yaml)
 [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Kaflag is an Apache Kafka consumer lag exporter for Prometheus and OpenTelemetry.
-It measures how far each consumer group is behind in offsets and estimates
-the delay in seconds. Prometheus can scrape `/metrics`. Kaflag can also send
-metrics to an OpenTelemetry Collector over HTTP or gRPC.
+Kaflag is a Kafka consumer lag exporter for Prometheus and OpenTelemetry.
+It shows how far a consumer group has fallen behind and which partitions
+account for the backlog. If you need a time estimate, Kaflag uses the
+partition’s recent write history to estimate the delay in seconds.
 
-[View the recorded demo](https://joelshajan.github.io/kaflag/) ·
-[Prometheus queries](https://joelshajan.github.io/kaflag/prometheus.html) ·
-[OpenTelemetry setup](https://joelshajan.github.io/kaflag/opentelemetry.html) ·
-[Accuracy tests](https://joelshajan.github.io/kaflag/accuracy.html)
+Kaflag reads offsets and group metadata. It leaves your messages on the
+broker and never joins the groups you monitor. Each cluster has its own
+polling loop. Prometheus reads the latest results from `/metrics`, so
+adding another scrape target won’t cause extra Kafka requests.
 
-Kaflag polls each cluster independently for committed offsets, partition
-bounds and group metadata. A scrape reads the latest cached results.
-Kaflag does not join the groups it monitors or read message payloads.
-
-## Development status
-
-Kaflag is in preview. [Try the Grafana demo](#workload-dashboard) with a local
-broker or [set up Kaflag](docs/setup.md) for an existing cluster.
-You can [download a binary](https://github.com/JoelShajan/kaflag/releases)
-for Linux, macOS or Windows, [run the Docker image](docs/setup.md#use-the-preview-image)
-on Linux amd64 or [build from source](docs/setup.md#run-from-source).
-
-Local tests cover classic groups on Kafka 3.9.1 and 4.1.2, and the consumer
-group protocol (KIP-848) on 4.1.2. See the [test results and limits](docs/validation.md)
-before you plan a deployment.
+**[Download the preview](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.1)**
+or [watch a recorded run](https://joelshajan.github.io/kaflag/).
+The [validation record](docs/validation.md) covers the broker versions
+we tested and the failure cases we still need to check.
 
 ## Workload dashboard
 
-Use Docker Compose with Linux containers. If you already have the repository,
-run the last command from its root directory.
+You can try Kaflag without access to a Kafka cluster. The demo starts a
+local broker and generates traffic. Run these commands with Docker Compose
+and Linux containers. If you already have a checkout, run the last command
+from the repository root.
 
 ```sh
 git clone https://github.com/JoelShajan/kaflag.git
@@ -40,52 +31,73 @@ cd kaflag
 docker compose --profile demo up -d --build --wait
 ```
 
-Open the [Grafana dashboard](http://localhost:3000/d/kaflag-overview).
-The demo starts a local Kafka broker and generates traffic. The consumer
-alternates between falling behind and catching up every 30 seconds.
-Allow a few polls for the graphs to fill.
+Open [Grafana](http://localhost:3000/d/kaflag-overview) and watch for a minute.
+The producer aims for 2,000 writes per second. For half a minute the consumer
+can read only 1,000 records per second, so the backlog grows. Its limit then
+rises to 4,000 and you can see it catch up. The cycle repeats.
 
-- [Readiness](http://localhost:8000/readyz) shows whether all clusters have fresh results.
-- [Metrics](http://localhost:8000/metrics) shows the samples that Kaflag exposes.
-
-Run this query in [Prometheus](http://localhost:9090) to see the demo group's
-total lag across all partitions of the `kaflag-demo` topic.
+To see the number behind the graph, run this query in
+[Prometheus](http://localhost:9090).
 
 ```promql
 kafka_consumergroup_group_topic_sum_lag{cluster_name="local",group="kaflag-demo-consumer",topic="kaflag-demo"}
 ```
 
-Watch the value for a minute. It rises as the consumer falls behind and
-drops as it catches up.
+The query adds up lag across the six partitions of the demo topic.
+If the graph is empty, check [readiness](http://localhost:8000/readyz)
+and give the consumer time to commit its first offsets.
 
-Stop the demo with `docker compose --profile demo down`. This removes the
-local broker container. Use the demo only with disposable data.
+Run `docker compose --profile demo down` to stop the demo. This removes
+the local broker container. Keep real data out of it.
+
+## Monitor your own cluster
+
+The [setup guide](docs/setup.md) covers binaries for Linux, macOS and
+Windows. The prebuilt container runs on Linux amd64. For a plaintext
+broker reachable from Docker, replace the example address and run this
+command in a POSIX shell.
+
+```sh
+docker run --rm -p 127.0.0.1:8000:8000 \
+  -e KAFKA_BROKERS=kafka.example.org:9092 \
+  ghcr.io/joelshajan/kaflag:v0.1.0-preview.1
+```
+
+For a secured cluster, [mount a configuration file](docs/setup.md#run-a-container)
+with the appropriate [authentication settings](docs/configuration.md).
+Check that [the metrics endpoint](http://localhost:8000/metrics) shows
+`kaflag_cluster_up` at 1 and that a group you know appears in the results.
+
+[Configure Prometheus](https://joelshajan.github.io/kaflag/prometheus.html)
+to scrape those results. If you already run an OpenTelemetry Collector,
+you can [send it metrics over OTLP](https://joelshajan.github.io/kaflag/opentelemetry.html)
+and keep Prometheus running alongside it.
 
 ## Read a lag value
 
-If the committed next offset is 64 and the partition end is 80, the lag is
-16 offsets. Kaflag calculates `max(0, end - commit)`. Retention, compaction
-and transaction markers can change the number of readable records in that range.
+Suppose a consumer commits offset 64 and the partition ends at 80. The
+gap is 16 offsets. Some records in that range may have expired, so the
+consumer could have fewer than 16 records left to read.
 
-A missing commit gives an unknown lag (`NaN`). It also makes the affected
-sum and maximum unknown. Kaflag estimates time lag from the history of
-partition end offsets. Check the [metric definitions](docs/metrics.md)
-before you set alert thresholds.
+A group can own a partition before it has committed anything. Kaflag
+reports `NaN` for that partition and for any total that includes it.
+A graph that turns missing values into zero can make the group look
+caught up. See [how to handle unknown values](docs/metrics.md#unknown-values-and-time-estimates)
+before you set an alert.
 
 ## Documentation
 
-| Task | Guide |
+| If you want to… | Start here |
 | --- | --- |
-| Start Kaflag and verify a poll | [Setup and troubleshooting](docs/setup.md) |
-| Set brokers, filters, authentication and OTLP limits | [Configuration](docs/configuration.md) |
-| Write queries and migrate dashboards | [Metrics and PromQL](docs/metrics.md) |
-| Understand polling and the time estimate | [Collection and lag calculations](docs/production-plan.md) |
-| Run tests or check a deployment | [Testing and operations](docs/operations.md) |
-| Review test coverage and gaps | [Validation record](docs/validation.md) |
-| Estimate resource use | [Benchmarks](docs/performance.md) and [scale results](docs/superscale-results.md) |
-| Reproduce a scale test | [Scale test plan](docs/scale-test-plan.md) |
-| Submit a change or report a security issue | [Contributing](CONTRIBUTING.md) and [security](SECURITY.md) |
+| Connect to Kafka or diagnose a failed poll | [Setup](docs/setup.md) and [configuration](docs/configuration.md) |
+| Adapt an existing dashboard | [Metrics and PromQL](docs/metrics.md) |
+| Understand the estimate in seconds | [How Kaflag calculates lag](docs/production-plan.md#estimated-time-lag) |
+| Compare a reading with Kafka | [Accuracy results](https://joelshajan.github.io/kaflag/accuracy.html) and [test procedure](docs/operations.md#test-lag-accuracy) |
+| Plan a deployment | [Operational checks](docs/operations.md#deployment-checks) and [test limits](docs/validation.md#limits-and-open-checks) |
+| Estimate resource use | [Benchmarks](docs/performance.md), [scale measurements](docs/superscale-results.md) and the [test plan](docs/scale-test-plan.md) |
+| Report a bug or propose a change | [Contributing](CONTRIBUTING.md) |
+| Report a vulnerability privately | [Security](SECURITY.md) |
 | Prepare a release | [Maintainer checklist](docs/open-source-release.md) |
 
-Kaflag uses the [MIT License](LICENSE). The release packages include the
-license notices for the Go dependencies.
+Kaflag uses the [MIT License](LICENSE). Each release archive includes
+the license notices for its Go dependencies.

@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Testing Kafka consumer lag against broker offsets | Kaflag</title>
-  <meta name="description" content="Review the Kaflag accuracy test on Kafka 4.1.2, including offset resets, idle periods, commits past the end and the limits of the test.">
+  <meta name="description" content="See how Kaflag compared with fixed Kafka offsets across 21 partition readings and what a burst of writes tells us about estimated lag in seconds.">
   <link rel="canonical" href="https://joelshajan.github.io/kaflag/accuracy.html">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Kaflag">
   <meta property="og:title" content="Testing Kafka consumer lag against broker offsets | Kaflag">
-  <meta property="og:description" content="Review the Kaflag accuracy test on Kafka 4.1.2, including offset resets, idle periods, commits past the end and the limits of the test.">
+  <meta property="og:description" content="See how Kaflag compared with fixed Kafka offsets across 21 partition readings and what a burst of writes tells us about estimated lag in seconds.">
   <meta property="og:url" content="https://joelshajan.github.io/kaflag/accuracy.html">
   <meta property="og:image" content="https://joelshajan.github.io/kaflag/kaflag-preview.png">
   <meta property="og:image:alt" content="Kaflag with a recorded four-minute chart of Kafka consumer group lag">
@@ -38,10 +38,11 @@
 <main id="main">
 <article class="wrap">
   <a class="back" href="./">← Kaflag</a>
-  <h1>Testing Kafka consumer lag against broker offsets</h1>
-  <p class="lead">In one local test on Kafka 4.1.2, Kaflag matched all 21 partition lag values calculated from fixed Kafka offsets.</p>
-  <h2>How the test worked</h2>
-  <p>The test set known commits on a single broker. It checked Kafka offsets before and after reading the exported metrics. The expected offsets stayed fixed while Kaflag polled the broker. The test also compared group totals, topic totals and maximum lag.</p>
+  <h1>How we checked consumer lag against Kafka</h1>
+  <p class="lead">In one test on Kafka 4.1.2, the first partition ended at offset 100. We set the group’s commit to 30 and expected a lag of 70. Then we moved the commit back to 10. Kaflag reported 90.</p>
+  <h2>What we compared</h2>
+  <p>We used a single broker and kept the offsets fixed while Kaflag polled it. We read the offsets from Kafka before and after collecting the metrics. That extra read matters because a write between measurements can change the answer.</p>
+  <p>All 21 partition readings matched the expected gaps in this run. We also checked the group and topic totals and the largest partition lag.</p>
   <table>
     <caption>Observed lag in offsets</caption>
     <thead><tr><th scope="col">Case</th><th scope="col">Per partition</th><th scope="col">Sum</th></tr></thead>
@@ -54,12 +55,13 @@
       <tr><th scope="row">Active group with fixed commits</th><td>2033, 1167, 2234, 2234, 1166, 1166</td><td>10,000</td></tr>
     </tbody>
   </table>
-  <h2>What the results cover</h2>
-  <p>These cases check offset calculations. During continuous writes, the broker and exporter can observe different offsets because each request runs at a different time. The <a href="./">recorded demo</a> shows this changing workload separately.</p>
-  <p>Delay in seconds is an estimate. One burst test cannot establish the typical error. Multi-broker failover, sustained load and managed Kafka services need further testing.</p>
-  <h2>Reproduce the test</h2>
-  <p>Use a disposable Kafka broker. The <a href="https://github.com/JoelShajan/kaflag/blob/main/docs/operations.md#test-lag-accuracy">test procedure</a> describes how to start Kafka and the exporter and run the <a href="https://github.com/JoelShajan/kaflag/blob/main/tests/integration/accuracy_test.go">Go integration test</a>.</p>
-  <p><a href="https://github.com/JoelShajan/kaflag/blob/main/docs/validation.md">Full validation record and open checks →</a></p>
+  <p>A commit past the end gives the same reading as a consumer that caught up. Kaflag sets negative gaps to zero. If a group has just reset its offsets, inspect the commit and partition end before interpreting a zero.</p>
+  <h2>How accurate is the estimate in seconds?</h2>
+  <p>In the burst test the partition end stayed at 100, then jumped to 200. The group committed 150. Kaflag estimated when the end crossed 150 using the observations on either side. It reported 4.499 seconds of lag with a three-second polling interval.</p>
+  <p>That observation shows how the estimate behaves after an idle period. We need more measurements across different write patterns to quantify its typical error. The <a href="https://github.com/JoelShajan/kaflag/blob/main/docs/production-plan.md#estimated-time-lag">calculation notes</a> explain how older commits are handled.</p>
+  <h2>Repeat the comparison</h2>
+  <p>Use a disposable broker. The test writes records and changes group offsets. Follow the <a href="https://github.com/JoelShajan/kaflag/blob/main/docs/operations.md#test-lag-accuracy">test procedure</a> to run it locally.</p>
+  <p>For the exact conditions and remaining gaps, see the <a href="https://github.com/JoelShajan/kaflag/blob/main/docs/validation.md">validation record</a> and the <a href="https://github.com/JoelShajan/kaflag/blob/main/tests/integration/accuracy_test.go">test code</a>.</p>
 </article>
 </main>
 <footer>

@@ -1,29 +1,29 @@
 # Kaflag v0.1.0-preview.1
 
-This preview includes a Kafka consumer lag
-exporter, a Docker Compose demo and example configurations for local use
-and Kubernetes.
-
-Kaflag reads Kafka partition bounds and consumer group offsets. It exports
-offset lag, estimated time lag and group totals to Prometheus. You can
-also send metrics to an OTLP receiver over HTTP or gRPC.
+[Download the preview](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.1)
+if you have a Kafka cluster to monitor. To try Kaflag without one, start
+the [Grafana demo](setup.md#try-the-dashboard). It runs a local consumer
+that regularly falls behind and catches up.
 
 ## Installation
 
-See [Install a preview](setup.md#install-a-preview) for the download names,
-checksum checks and container commands. The downloads cover Linux
-and macOS on amd64 and arm64, and Windows on amd64. The container targets
-Linux on amd64.
+The release includes binaries for Linux and macOS on amd64 and arm64.
+Windows users can download the amd64 ZIP. The prebuilt Docker image runs
+on Linux amd64. The [setup guide](setup.md#install-a-preview) explains how
+to verify the download and connect to Kafka.
+
+By default, Kaflag serves Prometheus metrics on `/metrics`. You can also
+[enable OTLP](configuration.md#otlp-export) for an OpenTelemetry Collector.
+Keep the plaintext HTTP listener on a [trusted network](../SECURITY.md).
 
 ## Before you use the metrics
 
-- Offset lag counts offsets. A missing commit makes the partition lag and
-  affected aggregates unknown. Check the [metric reference](metrics.md)
-  for labels, units and missing values before you reuse a dashboard.
-- Time lag uses recent partition end offsets. The estimate depends on the
-  polling interval and traffic pattern. The first samples can be unavailable.
-- The HTTP listener serves metrics and health checks in plaintext. Restrict
-  access to trusted clients. See [security guidance](../SECURITY.md).
-- The [validation record](validation.md) lists the test conditions. The Kafka
-  tests used a single broker. Further work includes multi-broker recovery,
-  sustained load, large-scrape shutdown and managed Kafka authentication.
+A group can have a partition assignment before its first commit. During
+that interval the partition lag is unknown and any total that depends on
+it is `NaN`. Even with a known commit, a delay in seconds may take longer
+to appear. See [how Kaflag handles missing values](metrics.md#unknown-values-and-time-estimates).
+
+The single-broker tests covered classic groups on Kafka 3.9.1 and 4.1.2.
+We also tested the newer consumer group protocol on 4.1.2. If you plan to
+run a pilot, read the [validation record](validation.md) first. It covers
+the limits of those tests and a shutdown timeout during a large scrape.

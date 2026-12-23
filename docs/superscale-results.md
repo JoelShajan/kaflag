@@ -1,13 +1,15 @@
 # Five-cluster scale results
 
-On 2026-10-16, Kaflag passed the offset checks for **52,965 Kafka partitions**
-across five clusters. The run used 2,500 topics, 200 groups and 1,000
-consumer clients. The exporter used about 987 MiB of resident memory at the
-last observation. A streaming reader took 2.13 seconds to read the last
-metrics response.
+On 16 October 2026, Kaflag passed the offset checks across **52,965 Kafka
+partitions** in five clusters. The exporter then timed out during a planned
+shutdown. We stopped the run before the 5,000-topic Kafka stage.
 
-A separate test used generated data for 105,750 partitions. The 5,000-topic
-Kafka stage remained untested. Neither test measured sustained capacity.
+At the last observation the workload covered 2,500 topics and 200 groups
+with 1,000 consumer clients. The exporter used about 987 MiB of resident
+memory. The streaming reader took 2.13 seconds to read the last response.
+
+We also measured 105,750 partitions using generated snapshots. That test
+skips Kafka requests. Neither run establishes sustained capacity.
 
 ## Test conditions
 
