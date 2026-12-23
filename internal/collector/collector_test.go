@@ -82,6 +82,43 @@ func TestFailedPollClearsCachedMetrics(t *testing.T) {
 	}
 }
 
+func TestShutdownKeepsLastSuccessfulPoll(t *testing.T) {
+	fake := &fakeClient{fetch: func(context.Context) (*kafka.ClusterSnapshot, error) { return testSnapshot(), nil }}
+	c := testCollector(config.DefaultConfig(), fake)
+	runner := c.runners["test"]
+	c.poll(t.Context(), runner)
+	last := runner.lastSnapshot
+
+	ctx, stop := context.WithCancel(t.Context())
+	defer stop()
+	fake.fetch = func(pollCtx context.Context) (*kafka.ClusterSnapshot, error) {
+		stop()
+		return nil, fmt.Errorf("fetch offsets: %w", pollCtx.Err())
+	}
+	c.poll(ctx, runner)
+	if runner.lastSnapshot != last || runner.errorCount != 0 || !c.IsHealthy() {
+		t.Fatal("shutdown replaced the last successful snapshot or counted a poll error")
+	}
+	lag := gather(t, c)["kafka_consumergroup_group_lag"]
+	if lag == nil || lag.Metric[0].Gauge.GetValue() != 30 {
+		t.Fatal("the final scrape lost the previous lag value")
+	}
+}
+
+func TestPollDeadlineCountsAsFailure(t *testing.T) {
+	cfg := config.DefaultConfig()
+	cfg.Collector.ScrapeTimeout = time.Millisecond
+	c := testCollector(cfg, &fakeClient{fetch: func(ctx context.Context) (*kafka.ClusterSnapshot, error) {
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}})
+	runner := c.runners["test"]
+	c.poll(t.Context(), runner)
+	if runner.errorCount != 1 || runner.lastSnapshot == nil || runner.lastSnapshot.IsUp {
+		t.Fatal("a poll that exceeded its own deadline must count as a failure")
+	}
+}
+
 func TestMissingBoundsDoNotMeanCaughtUp(t *testing.T) {
 	s := testSnapshot()
 	s.TopicPartitions = nil

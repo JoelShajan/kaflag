@@ -101,6 +101,31 @@ available Linux memory and 10 MiB of swap in use.
 The runner stopped before it provisioned the next stage. The offset checks
 had completed. This run did not demonstrate a clean shutdown under load.
 
+## Shutdown retest
+
+We repeated the 500-topic and 2,500-topic stages with the shutdown changes
+in [PR #10](https://github.com/JoelShajan/kaflag/pull/10), before the
+dependency updates. Each stage used a 60-second observation window and
+the streaming reader. The runner stopped the reader before the exporter
+and checked the exit codes at the end of each stage.
+
+| Topics | Verified offsets | Last streamed response | Exporter exit code |
+| --- | ---: | ---: | ---: |
+| 500 | 10,750 | 11,531,524 bytes in 0.60 s | 0 |
+| 2,500 | 52,965 | 56,463,138 bytes in 11.01 s | 0 |
+
+The larger run included 1,000 clients across five single-broker clusters.
+It logged one canceled Kafka poll after shutdown began. This prompted a
+[collector test](../internal/collector/collector_test.go) to check that
+canceling a worker preserves the last snapshot during shutdown.
+
+To test shutdown with a response still in progress, we also paused a
+[synthetic scrape](scale-test-plan.md#reproduce-a-slow-scrape-during-shutdown)
+for 11 seconds. The previous shutdown deadline expired after 10 seconds.
+With a 30-second write timeout and the new shutdown budget, the reader
+received 56,631,391 bytes and shutdown completed in 11.53 seconds.
+The original logs do not identify which connection held up the earlier run.
+
 ## Generated snapshots with 5,000 topics
 
 [TestSuperscalePipeline](../internal/collector/scale_test.go) ran in a

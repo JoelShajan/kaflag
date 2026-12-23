@@ -96,7 +96,7 @@ func (c *Collector) StartBackgroundPoller(parent context.Context) {
 			defer c.wg.Done()
 			ticker := time.NewTicker(c.cfg.Collector.PollInterval)
 			defer ticker.Stop()
-			for {
+			for ctx.Err() == nil {
 				c.poll(ctx, r)
 				select {
 				case <-ctx.Done():
@@ -154,6 +154,11 @@ func (c *Collector) poll(ctx context.Context, r *ClusterRunner) {
 	pollCtx, cancel := context.WithTimeout(ctx, c.cfg.Collector.ScrapeTimeout)
 	defer cancel()
 	snapshot, err := r.client.FetchClusterSnapshot(pollCtx)
+	// A shutdown cancels the worker. Keep the previous snapshot available
+	// to draining scrapes. A timeout on pollCtx alone is still a failed poll.
+	if ctx.Err() != nil {
+		return
+	}
 	if snapshot == nil {
 		snapshot = &kafka.ClusterSnapshot{ClusterName: r.cfg.Name, Timestamp: time.Now()}
 	}
