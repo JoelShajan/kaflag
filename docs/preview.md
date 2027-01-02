@@ -9,7 +9,7 @@ docker run --rm ghcr.io/joelshajan/kaflag:v0.1.0-preview.2 -version
 ```
 
 Binaries are available for Linux and macOS on both architectures and for
-Windows on amd64. The [setup guide](setup.md#install-a-preview) explains
+Windows on amd64. The [setup guide](setup.md#install-a-release) explains
 how to check the download and verify the first Kafka poll.
 
 ## Upgrading from Preview 1

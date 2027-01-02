@@ -1,5 +1,39 @@
 # Validation record
 
+## Local 1.0 development checks on 2 January 2027
+
+These results cover changes based on public commit
+[8a61ad1](https://github.com/JoelShajan/kaflag/commit/8a61ad1).
+The [release checklist](open-source-release.md) still requires results for
+the exact commit and artifacts chosen for publication.
+
+The Linux race suite and tagged vet passed. During shutdown a slow
+reader received all 56,631,407 bytes in 12.1 seconds. Both Kafka 3.9.1
+and 4.1.2 passed the classic group, retention, transaction isolation and
+SASL/PLAIN with mutual TLS checks. The 4.1.2 run also covered classic
+and KIP-848 groups in one poll. All 21 partition comparisons in the HTTP
+accuracy test matched Kafka 4.1.2 at fixed offsets. These checks used
+development builds.
+
+The [recovery test](operations.md#automated-failover-and-cluster-isolation)
+ran on Windows amd64 with Go 1.26.12 and Kafka 4.1.2 in Linux containers.
+Two clusters each used one partition with an end offset of 100 and the
+same group and topic names. The exporter polled every second with a
+five-second timeout. The test read the Prometheus registry directly.
+
+| Action | Quorum lag | Independent broker lag | Collector ready |
+| --- | ---: | ---: | --- |
+| Commit 40 on both clusters | 60 | 60 | Yes |
+| Stop coordinator 3, confirm broker 1 takes over and commit 55 | 45 | 60 | Yes |
+| Stop the independent broker and commit 80 on the quorum | 20 | Absent | No |
+| Restart the independent broker and commit 95 there | 20 | 5 | Yes |
+
+The independent cluster reported `kaflag_cluster_up=0` and a positive error
+count during its outage. The observed values changed after new commits
+without restarting Kaflag. This run verifies recovery at the checkpoints.
+It does not measure the duration of the election or prove uninterrupted
+availability during the transition.
+
 ## Preview 2
 
 The [release notes](preview.md) explain the change in group discovery.
@@ -100,11 +134,10 @@ for the timing limits.
 
 ## Limits and open checks
 
-The two-hour run kept all brokers online. When a broker
-fails and Kafka moves a group to another coordinator, how long does it take
-for the right lag values to return? Repeat the [recovery check](operations.md#check-recovery)
-on a multi-broker cluster. Also take one cluster offline while a second
-one stays healthy and check which metrics remain available.
+The two-hour benchmark kept all brokers online. The separate failover
+test used fixed commits and a controlled stop. Recovery during sustained
+traffic, a network partition or an active consumer rebalance remains
+unmeasured.
 
 The authentication tests used SASL/PLAIN with mutual TLS. We still need
 broker tests for denied permissions and for SCRAM and OAuth. The managed

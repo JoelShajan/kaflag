@@ -3,16 +3,19 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Preview version (v0.1.0-preview.2)
+        description: Release version (v1.0.0 or v1.0.0-rc.1)
         required: true
         type: string
       push_image:
-        description: Push the verified preview image to GitHub Container Registry
+        description: Push the verified image to GitHub Container Registry
         type: boolean
         default: false
 permissions:
   contents: read
   actions: read
+concurrency:
+  group: release-${{ inputs.version }}
+  cancel-in-progress: false
 jobs:
   package:
     if: github.ref == 'refs/heads/main'
@@ -26,6 +29,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Reject invalid or already tagged versions
+        run: |
+          python3 scripts/package.py "$VERSION" --check-version
+          if git show-ref --verify --quiet "refs/tags/$VERSION"; then
+            echo "Release tag $VERSION already exists"
+            exit 1
+          fi
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod

@@ -3,7 +3,7 @@
 [![CI](https://github.com/JoelShajan/kaflag/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/JoelShajan/kaflag/actions/workflows/ci.yaml)
 [![License MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Kaflag is a Kafka consumer lag exporter for Prometheus and OpenTelemetry.
+Kaflag exports Kafka consumer offset lag to Prometheus.
 It shows how far a consumer group has fallen behind and which partitions
 account for the backlog. If you need a time estimate, Kaflag uses the
 partition’s recent write history to estimate the delay in seconds.
@@ -13,23 +13,14 @@ broker and never joins the groups you monitor. Each cluster has its own
 polling loop. Prometheus reads the latest results from `/metrics`, so
 adding another scrape target won’t cause extra Kafka requests.
 
-**[Download Preview 2](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.2)**
-or [watch a recorded run](https://joelshajan.github.io/kaflag/).
-The [validation record](docs/validation.md) covers the broker versions
-we tested and the failure cases we still need to check.
+**Release status.** [Preview 2](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.2)
+is the published build used in the examples. This tree targets v1.0.
+The [roadmap](ROADMAP.md) defines the compatibility promise and the checks
+for a stable release. See the [upgrade guide](docs/release.md) to try this
+revision against an existing group.
 
-## What changed in Preview 2
-
-If you disabled KIP-848 to monitor an older cluster, you can now remove
-that override. Kaflag uses the classic API when Kafka omits a group’s type.
-It can also monitor classic and newer consumer groups in the same poll.
-The [preview notes](docs/preview.md) cover the Docker images and fixes
-for shutdown during a scrape.
-
-In a [two-hour benchmark](https://joelshajan.github.io/kaflag/benchmark.html)
-on native AMD64, all 657 scrapes included lag for all 10,000 partitions.
-We paused traffic at 34 checkpoints to compare the readings with Kafka.
-The offsets matched at each checkpoint after the exporter caught up.
+Use offset lag for alerts. Estimated seconds and OTLP export are optional.
+The [validation record](docs/validation.md) covers test conditions and limits.
 
 ## Workload dashboard
 

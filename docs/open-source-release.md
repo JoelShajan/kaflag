@@ -1,14 +1,10 @@
-# Prepare a public preview
+# Release Kaflag 1.x
 
-[Preview 2](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.2)
-is already published. The commands below use its version to illustrate
-the naming convention. Choose a new version before you build or push a
-candidate. Keep the existing tag and image unchanged.
-
-Run the checks on the commit you plan to tag. If you change the source,
-build the downloads again and repeat the checks. Review the
-[open test cases](validation.md#limits-and-open-checks) before changing
-the preview label.
+Follow the [roadmap](../ROADMAP.md#exit-criteria-in-order). Use a clean
+checkout of the public project. Rehearse with `v1.0.0-rc.1` and use
+`v1.0.0` for the first stable build. The version is embedded in the
+binaries. Rebuild and verify the final tag on the same reviewed source.
+Never overwrite a published tag or rename candidate files to promote them.
 
 ## Review the source
 
@@ -32,17 +28,18 @@ the preview label.
    contact works. Protect the default branch and restrict creation of
    release tags. Review the visibility of workflow logs and artifacts.
 5. Record the commit, Go and Kafka versions, date and test results.
-   Update the [preview notes](preview.md) with the tested configurations,
-   limitations and any changes to metrics or defaults.
+   Update the [upgrade guide](release.md) and [validation record](validation.md)
+   with tested configurations, limitations and changes to metrics or defaults.
 
 ## Build the downloads
 
 Run **Release candidate** under GitHub Actions. Select the reviewed
-commit on `main` and enter the full preview version. Leave the image push
+commit on `main` and enter the full version. Leave the image push
 option off for a rehearsal. The [workflow](../.github/workflows/release.yaml)
 requires a successful [CI](../.github/workflows/ci.yaml) push run for
 the same commit before it uploads the candidate. Review the
-race, Kafka, authentication, accuracy and demo results. The packaging job builds five archives and the Linux images for amd64
+race, Kafka, authentication, accuracy, recovery, shutdown and demo results.
+The packaging job builds five archives and the Linux images for amd64
 and arm64. It produces a CycloneDX inventory for each image and scans
 both for high and critical vulnerabilities. Each Linux runner checks its
 own image. The remaining jobs run the native Mac and Windows binaries.
@@ -56,7 +53,7 @@ in [go.mod](../go.mod). Start with a clean checkout and an empty `dist`
 directory. Use a POSIX shell.
 
 ```sh
-version=v0.1.0-preview.2
+version=v1.0.0-rc.1
 python3 scripts/package.py "$version"
 (cd dist && sha256sum -c SHA256SUMS)
 docker build --platform linux/amd64 --build-arg VERSION="$version" \
@@ -79,19 +76,16 @@ that the compiler produced a file for the target.
    Run `docker buildx imagetools inspect "ghcr.io/joelshajan/kaflag:$version"`.
    Confirm both Linux platforms and record the index digest. Test a signed-out pull.
 2. Create a GitHub release draft. Point the tag at the reviewed commit.
-   Select **Set as a pre-release**. Include the commit ID, registry digest,
+   Select **Set as a pre-release** only for an `-rc.N` version. For the
+   stable tag leave it unchecked. Include the commit ID, registry digest,
    tested platforms, installation instructions and known limits.
 3. Attach the five archives, both `kaflag-image-*.tar` files, their matching
    `kaflag-image-*.cdx.json` inventories and `SHA256SUMS`. Check each filename against the checksum list.
    Attach build provenance when available. Checksums verify file contents.
    They do not identify the publisher.
-4. Publish the preview. Repeat the [install steps](setup.md#install-a-preview)
+4. Publish the release. Repeat the [install steps](setup.md#install-a-release)
    from a fresh environment with no GitHub credentials. Verify the checksums,
-   revision and first Kafka poll. Keep the versioned tag fixed. Use a new
-   preview number for any correction.
-
-## Before a production recommendation
-
-Test failure recovery, sustained load and shutdown during a large scrape.
-Use [deployment checks](operations.md#deployment-checks) for a pilot.
-Record the rollback procedure and the resources used by the pilot workload.
+   revision and first Kafka poll. Link the release and workflow results
+   from the validation record. Update the README and installation examples
+   to the published version. For corrections use another candidate number
+   or a new patch version.
