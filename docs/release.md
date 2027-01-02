@@ -1,8 +1,8 @@
 # Kaflag 1.0 upgrade guide
 
-This is the candidate plan. The [download examples](setup.md#install-a-release)
-still use the published Preview 2 tag. Use a [source build](setup.md#run-from-source)
-or a verified candidate archive to test this revision.
+[Download v1.0.0](https://github.com/JoelShajan/kaflag/releases/tag/v1.0.0)
+and [verify the archive or image](setup.md#install-a-release) before
+switching your scrape target.
 
 ## Changes since Preview 2
 

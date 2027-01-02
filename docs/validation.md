@@ -1,11 +1,34 @@
 # Validation record
 
+## Kaflag v1.0.0
+
+The [stable release](https://github.com/JoelShajan/kaflag/releases/tag/v1.0.0)
+was built from [48b59ff](https://github.com/JoelShajan/kaflag/commit/48b59ffc4b81c8f00215c00816f8348ef9d8017e).
+The [main CI run](https://github.com/JoelShajan/kaflag/actions/runs/53266187012)
+covered the race suite, shutdown, broker matrix, demo and lag comparisons.
+The [rehearsal](https://github.com/JoelShajan/kaflag/actions/runs/53266187746)
+and [stable build](https://github.com/JoelShajan/kaflag/actions/runs/53267105974)
+checked the binaries on native Linux and macOS amd64 and arm64 runners
+and Windows amd64. Both Linux images passed startup and configuration
+checks. The release includes a CycloneDX inventory for each image.
+
+The rollback rehearsal used one fixed partition on Kafka 4.1.2.
+Preview 2, the 1.0 candidate and restored Preview 2 each became ready
+and reported a partition lag and group total of 64. Kafka confirmed the
+commit remained at 36 and the end at 100. This tests an exporter
+replacement with unchanged configuration and offsets.
+
+The Go dependency check and the image release checks passed. Gitleaks
+reported no matches in the public history or source export. Static
+analysis reported the same seven warnings documented below. Keep Kafka
+TLS verification enabled and restrict access to the HTTP listener.
+
 ## Local 1.0 development checks on 2 January 2027
 
 These results cover changes based on public commit
 [8a61ad1](https://github.com/JoelShajan/kaflag/commit/8a61ad1).
-The [release checklist](open-source-release.md) still requires results for
-the exact commit and artifacts chosen for publication.
+The [release checklist](open-source-release.md) describes how to repeat
+these checks.
 
 The Linux race suite and tagged vet passed. During shutdown a slow
 reader received all 56,631,407 bytes in 12.1 seconds. Both Kafka 3.9.1
