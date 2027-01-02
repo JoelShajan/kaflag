@@ -23,12 +23,12 @@ and [Compose file](../compose.yaml).
 
 ## Install a release
 
-[Preview 2](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.2)
+[Kaflag v1.0.0](https://github.com/JoelShajan/kaflag/releases/tag/v1.0.0)
 includes a binary for each platform below. If you use Docker on Linux
 amd64 or arm64, you can [pull the image directly](#use-the-release-image).
 For a newer [release](https://github.com/JoelShajan/kaflag/releases),
 substitute its exact tag throughout and use its own checksum file and digest.
-To test the 1.0 candidate, see the [upgrade guide](release.md).
+To upgrade from a preview, see the [upgrade guide](release.md).
 
 ### Download an archive
 
@@ -46,7 +46,7 @@ On Linux or macOS, set `name` to match the downloaded file without
 checksum check fails or does not print `OK`.
 
 ```sh
-name=kaflag_v0.1.0-preview.2_linux_amd64
+name=kaflag_v1.0.0_linux_amd64
 grep -F "  $name.tar.gz" SHA256SUMS | shasum -a 256 -c -
 tar -xzf "$name.tar.gz"
 cd "$name"
@@ -56,7 +56,7 @@ cd "$name"
 On Windows, use PowerShell.
 
 ```powershell
-$name = "kaflag_v0.1.0-preview.2_windows_amd64"
+$name = "kaflag_v1.0.0_windows_amd64"
 $hash = (Get-FileHash "$name.zip" -Algorithm SHA256).Hash
 if ((Get-Content SHA256SUMS) -notcontains "$hash  $name.zip") { throw "Checksum mismatch" }
 Expand-Archive "$name.zip" -DestinationPath .
@@ -83,12 +83,12 @@ Pull the image and check its version. Docker selects the Linux amd64
 or arm64 image for the current machine.
 
 ```sh
-docker pull ghcr.io/joelshajan/kaflag:v0.1.0-preview.2
-docker run --rm ghcr.io/joelshajan/kaflag:v0.1.0-preview.2 -version
+docker pull ghcr.io/joelshajan/kaflag:v1.0.0
+docker run --rm ghcr.io/joelshajan/kaflag:v1.0.0 -version
 ```
 
 Compare the digest from `docker pull` with the
-[release notes](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.2).
+[release notes](https://github.com/JoelShajan/kaflag/releases/tag/v1.0.0).
 For an offline install, download `SHA256SUMS` and either
 `kaflag-image-amd64.tar` or `kaflag-image-arm64.tar`. Check the file
 against the checksum list after you copy it over. The saved image has an
@@ -97,19 +97,19 @@ and give it the same local tag as the examples below.
 
 ```sh
 docker load -i kaflag-image-arm64.tar
-docker tag ghcr.io/joelshajan/kaflag:v0.1.0-preview.2-arm64 ghcr.io/joelshajan/kaflag:v0.1.0-preview.2
+docker tag ghcr.io/joelshajan/kaflag:v1.0.0-arm64 ghcr.io/joelshajan/kaflag:v1.0.0
 ```
 
 For a plaintext broker, replace the example address with one the container
 can reach. This command works in PowerShell and a POSIX shell.
 
 ```sh
-docker run --rm -p 127.0.0.1:8000:8000 -e KAFKA_BROKERS=kafka.example.org:9092 ghcr.io/joelshajan/kaflag:v0.1.0-preview.2
+docker run --rm -p 127.0.0.1:8000:8000 -e KAFKA_BROKERS=kafka.example.org:9092 ghcr.io/joelshajan/kaflag:v1.0.0
 ```
 
 [Check the first poll](#verify-the-connection) from another terminal.
 For a secured broker or multiple clusters, [mount your configuration](#run-a-container).
-Skip the local build and use `ghcr.io/joelshajan/kaflag:v0.1.0-preview.2`
+Skip the local build and use `ghcr.io/joelshajan/kaflag:v1.0.0`
 where the commands use `kaflag:dev`.
 
 ## Try the dashboard

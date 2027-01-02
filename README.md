@@ -13,11 +13,10 @@ broker and never joins the groups you monitor. Each cluster has its own
 polling loop. Prometheus reads the latest results from `/metrics`, so
 adding another scrape target won’t cause extra Kafka requests.
 
-**Release status.** [Preview 2](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.2)
-is the published build used in the examples. This tree targets v1.0.
-The [roadmap](ROADMAP.md) defines the compatibility promise and the checks
-for a stable release. See the [upgrade guide](docs/release.md) to try this
-revision against an existing group.
+**[Download Kaflag v1.0.0](https://github.com/JoelShajan/kaflag/releases/tag/v1.0.0)**
+for Linux, macOS or Windows. The [upgrade guide](docs/release.md) covers
+the changes from Preview 2 and how to roll back. See the [1.x compatibility
+promise](ROADMAP.md#what-stays-stable-through-1x) before upgrading.
 
 Use offset lag for alerts. Estimated seconds and OTLP export are optional.
 The [validation record](docs/validation.md) covers test conditions and limits.
@@ -64,7 +63,7 @@ command in a POSIX shell.
 ```sh
 docker run --rm -p 127.0.0.1:8000:8000 \
   -e KAFKA_BROKERS=kafka.example.org:9092 \
-  ghcr.io/joelshajan/kaflag:v0.1.0-preview.2
+  ghcr.io/joelshajan/kaflag:v1.0.0
 ```
 
 For a secured cluster, [mount a configuration file](docs/setup.md#run-a-container)
