@@ -27,6 +27,10 @@ changes some of them. For a managed broker, see the
 
 ## Flags and environment
 
+Pass the filename with `-config PATH`. Positional arguments and unknown
+flags return exit code 2. A failed configuration check returns 1 and a
+successful check returns 0.
+
 Kaflag applies settings in this order.
 
 1. Load the default values.

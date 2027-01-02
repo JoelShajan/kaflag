@@ -2,7 +2,7 @@
 
 If you want to see lag change as a consumer falls behind, start with the
 [local demo](#try-the-dashboard). It includes its own broker. If you already
-have a Kafka cluster, you can [download Kaflag](#install-a-preview) without
+have a Kafka cluster, you can [download Kaflag](#install-a-release) without
 cloning the repository.
 
 The demo and source commands assume you’re in the directory containing
@@ -12,7 +12,7 @@ another on that port.
 | Goal | What you need |
 | --- | --- |
 | [Try the dashboard](#try-the-dashboard) | Docker with Linux containers and Docker Compose with `--wait` support |
-| [Install a preview](#install-a-preview) | A release archive or a published container image and a reachable Kafka broker |
+| [Install a release](#install-a-release) | A release archive or a published container image and a reachable Kafka broker |
 | [Run from source](#run-from-source) | Go 1.26.12 or later and a Kafka broker |
 | [Run a container](#run-a-container) | Docker and a Kafka broker reachable from the container |
 | [Prepare a Kubernetes deployment](#prepare-a-kubernetes-deployment) | An image in your registry, cluster settings and `kubectl` with Kustomize |
@@ -21,11 +21,14 @@ The first build needs access to the Go module cache or a module proxy.
 Docker also needs access to the images in the [Dockerfile](../Dockerfile)
 and [Compose file](../compose.yaml).
 
-## Install a preview
+## Install a release
 
 [Preview 2](https://github.com/JoelShajan/kaflag/releases/tag/v0.1.0-preview.2)
 includes a binary for each platform below. If you use Docker on Linux
-amd64 or arm64, you can [pull the image directly](#use-the-preview-image).
+amd64 or arm64, you can [pull the image directly](#use-the-release-image).
+For a newer [release](https://github.com/JoelShajan/kaflag/releases),
+substitute its exact tag throughout and use its own checksum file and digest.
+To test the 1.0 candidate, see the [upgrade guide](release.md).
 
 ### Download an archive
 
@@ -74,9 +77,9 @@ then start Kaflag. On Windows use `.\kaflag.exe` in both commands.
 
 [Verify the connection](#verify-the-connection) after the first poll.
 
-### Use the preview image
+### Use the release image
 
-Pull the preview and check its version. Docker selects the Linux amd64
+Pull the image and check its version. Docker selects the Linux amd64
 or arm64 image for the current machine.
 
 ```sh

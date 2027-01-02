@@ -32,6 +32,12 @@ func Run(args []string) int {
 		}
 		return 2
 	}
+	// flag stops parsing at the first positional argument. Otherwise a
+	// misplaced filename can silently disable a later -check-config.
+	if flags.NArg() != 0 {
+		fmt.Fprintln(flags.Output(), "unexpected positional argument, use -config PATH for a configuration file")
+		return 2
+	}
 	if *version {
 		fmt.Printf("kaflag %s (built %s, revision %s)\n", Version, BuildDate, Revision)
 		return 0

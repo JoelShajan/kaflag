@@ -14,6 +14,8 @@ RUN --mount=type=cache,target=/root/.cache/go-build APP=github.com/JoelShajan/ka
     GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
     -ldflags="-s -w -X $APP.Version=$VERSION -X $APP.BuildDate=$BUILD_DATE -X $APP.Revision=$REVISION" \
     -o /out/kaflag ./cmd/kaflag
+
+FROM builder AS load-builder
 RUN --mount=type=cache,target=/root/.cache/go-build GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags="-s -w" -o /out/kaflag-load ./cmd/kaflag-load
 
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5 AS base
@@ -22,7 +24,7 @@ COPY --from=builder /out/THIRD_PARTY_NOTICES.txt /usr/share/doc/kaflag/
 USER nonroot:nonroot
 
 FROM base AS load
-COPY --from=builder /out/kaflag-load /usr/local/bin/kaflag-load
+COPY --from=load-builder /out/kaflag-load /usr/local/bin/kaflag-load
 ENTRYPOINT ["/usr/local/bin/kaflag-load"]
 
 FROM base AS runtime

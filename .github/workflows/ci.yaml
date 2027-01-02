@@ -23,15 +23,13 @@ jobs:
       - name: Drain a large scrape during shutdown
         run: KAFLAG_SCALE_SYNTHETIC=true go test -count=1 -timeout 90s -run '^TestShutdownLargeScrape$' ./internal/server
       - run: go test ./internal/collector -run '^$' -fuzz FuzzTimeline -fuzztime 20s
-      - run: go test ./... -run '^$' -bench . -benchmem -count 3 | tee benchmarks.txt
+      - run: python3 -B -m unittest discover -s scripts
       - run: go build -trimpath -o bin/kaflag ./cmd/kaflag
       - run: bin/kaflag -check-config -config deploy/kubernetes/config.yaml
       - uses: actions/upload-artifact@v7
         with:
           name: unit-results
-          path: |
-            coverage.out
-            benchmarks.txt
+          path: coverage.out
   kafka:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -56,6 +54,9 @@ jobs:
       - run: go test -tags integration -race -v -timeout 10m ./tests/integration
         env:
           KAFLAG_TEST_SECURE_BROKERS: localhost:19094
+      - name: Check coordinator failover and independent cluster recovery
+        if: matrix.kafka == '4.1.2'
+        run: KAFLAG_TEST_RECOVERY=true go test -tags integration -race -count=1 -run '^TestBrokerRecovery$' -timeout 8m -v ./tests/integration
       - run: docker compose --profile demo up -d --build --wait
       - run: docker compose exec -T prometheus promtool check config /etc/prometheus/prometheus.yaml
       - run: docker compose exec -T prometheus promtool check rules /etc/prometheus/alerts.yaml

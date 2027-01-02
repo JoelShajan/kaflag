@@ -7,3 +7,5 @@
 /config.yaml
 /scripts/enable-codex-network.ps1
 /dist/
+*.lnk
+__pycache__/

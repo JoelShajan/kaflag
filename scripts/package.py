@@ -1,4 +1,4 @@
-"""Build preview archives from the repository root with Python 3.9+ and Go."""
+"""Build Kaflag release archives from the repository root with Python 3.9+ and Go."""
 
 import argparse
 import hashlib
@@ -15,6 +15,12 @@ from datetime import datetime, timezone
 
 TARGETS = ("linux/amd64", "linux/arm64", "darwin/amd64", "darwin/arm64", "windows/amd64")
 APP = "github.com/JoelShajan/kaflag/internal/app"
+
+
+def release_version(value):
+    if not re.fullmatch(r"v1\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc\.[1-9][0-9]*)?", value):
+        raise argparse.ArgumentTypeError("expected a version such as v1.0.0 or v1.0.0-rc.1")
+    return value
 
 
 def go(*args, **settings):
@@ -65,11 +71,12 @@ def portable(member):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("version", help="v0.1.0-preview.2")
+    parser.add_argument("version", type=release_version, help="v1.0.0 or v1.0.0-rc.1")
+    parser.add_argument("--check-version", action="store_true", help="validate the version and exit")
     parser.add_argument("--out", default="dist", type=Path)
     args = parser.parse_args()
-    if not re.fullmatch(r"v0\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-preview\.[1-9][0-9]*", args.version):
-        parser.error("expected a preview version such as v0.1.0-preview.2")
+    if args.check_version:
+        return
     if subprocess.check_output(["git", "status", "--porcelain"]):
         parser.error("build from a clean checkout")
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()

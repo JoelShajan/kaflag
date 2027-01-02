@@ -144,10 +144,25 @@ after recovery.
    Confirm that readiness and the expected metrics return. Check the load
    process separately. Restart it if it stopped during the outage.
 
-This exercise stops the only broker in the demo. To check failover,
-use a cluster where a different broker can take over as group coordinator.
-Record how long it takes for the group’s metrics to return and compare
-them with Kafka after the group settles.
+### Automated failover and cluster isolation
+
+With Docker running and loopback ports 29101–29104 free, run this from
+the repository root in a POSIX shell. On PowerShell, set
+`$env:KAFLAG_TEST_RECOVERY = 'true'` before running the Go command.
+
+```sh
+KAFLAG_TEST_RECOVERY=true go test -tags integration -count=1 -v -timeout 8m -run '^TestBrokerRecovery$' ./tests/integration
+```
+
+The [test](../tests/integration/recovery_test.go) creates its own Compose
+project with a three-broker Kafka 4.1.2 quorum and an independent broker.
+Both clusters have the same topic and group names. It stops the group's
+coordinator and verifies a different broker takes over. It then stops the
+independent broker, checks that only its lag disappears and restarts it.
+Changed commits prove the exporter polled again. The test checks the
+collector's readiness and Prometheus samples and removes the project
+on exit. Its log times start after each commit, excluding broker election
+and startup. Use the demo above to check the HTTP endpoints separately.
 
 ## Performance and soak tests
 
